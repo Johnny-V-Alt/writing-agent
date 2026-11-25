@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本地长篇网文写作 Agent</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="top">
+  <h1>本地长篇网文写作 Agent</h1>
+  <span class="badge privacy" id="privacyBadge">local_only</span>
+  <span class="badge mock hidden" id="mockBadge">模拟模式 · 非真实模型输出</span>
+  <span class="spacer"></span>
+  <span class="small muted" id="dataRoot"></span>
+</div>
+
+<div class="layout">
+  <aside class="side">
+    <h2>作品</h2>
+    <div class="book-list" id="bookList"></div>
+    <details>
+      <summary class="small">开新书</summary>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+        <textarea id="newBookText" rows="5" placeholder="用自然语言写题材、方向、主角与边界，例如：现代悬疑长篇，主角刑警，不写超自然，主角不要无敌。"></textarea>
+        <input id="newBookTitle" type="text" placeholder="书名（可留空）">
+        <button class="primary" id="createBookBtn">创建作品</button>
+      </div>
+    </details>
+    <div class="small muted">每章一次交付；交付后等待你的下一条指引，不会自动续写。</div>
+  </aside>
+
+  <main class="main">
+    <section class="card" id="v31Setup">
+      <h3>连接 DeepSeek，验证文风与真实写作</h3>
+      <p class="small muted">保留本地模型。这里先保存本机凭据，再按明确范围验证；Key 不进入聊天、配置导出或模型正文。</p>
+      <div class="grid2">
+        <label class="field">DeepSeek API Key（只在本机输入）
+          <input type="password" id="v31Key" autocomplete="off" placeholder="已配置时可留空">
+          <span class="small" id="v31KeyStatus" role="status">尚未保存凭据</span>
+        </label>
+        <label class="field">模型
+          <select id="v31Model"><option value="deepseek-flash">DeepSeek V4.1 Flash</option><option value="deepseek-v4-pro">DeepSeek V4 Pro</option></select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="v31Save">保存本机连接</button>
+        <button id="v31Preview">查看具体外发范围</button>
+      </div>
+      <div id="v31PreviewText" class="small muted" style="margin-top:10px;white-space:pre-wrap"></div>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+        <label><input type="checkbox" id="v31Author"> 允许本次文风校准发送三篇样文的必要选段、规则及引用和试写正文</label>
+        <label><input type="checkbox" id="v31Chapters"> 允许本次两章测试发送开发书的设定、剧情指引、正文、相关记忆与文风参考</label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="v31Run" disabled>按以上范围开始验证</button>
+        <button id="v31Stop">停止后续调用</button>
+      </div>
+      <p id="v31State" class="small" style="white-space:pre-wrap">正在读取本机状态……</p>
+      <p class="small muted">不勾选创作数据范围时，只测试合成语义题。文风确认仍由你本人完成，开发测试不会代你确认。</p>
+    </section>
+    <section class="card hidden" id="emptyState">
+      <h3>开始</h3>
+      <p class="muted">左侧创建或选择作品。首次写作前需要：导入样文 → 构建候选档案 → 一次试写 → 整体确认。</p>
+      <p class="small muted">所有数据保存在本机；默认 local_only，拦截任何非本地模型调用。</p>
+    </section>
+
+    <section id="bookPanel" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <h3 id="bookTitle">—</h3>
+            <div class="small muted" id="bookMeta"></div>
+          </div>
+          <div class="row">
+            <span class="pill" id="stylePill">文风未确认</span>
+            <span class="pill" id="chapterPill">0 章</span>
+          </div>
+        </div>
+        <div id="bookBoundaries" class="small muted" style="margin-top:8px"></div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="write">写作</div>
+        <div class="tab" data-tab="style">样文与文风</div>
+        <div class="tab" data-tab="chapters">章节</div>
+        <div class="tab" data-tab="settings">模型与设置</div>
+        <div class="tab" data-tab="ops">备份 · 隐私</div>
+      </div>
+
+      <!-- 写作 -->
+      <div id="tab-write">
+        <div class="card">
+          <h3>本章指引</h3>
+          <p class="small muted">直接写你要发生的事，例如“去码头找人，先别揭穿”。不需要填场景模板或审提纲。</p>
+          <textarea id="directive" rows="5" placeholder="本章要发生什么？有什么必须避免？" style="margin-top:8px"></textarea>
+          <div class="row" style="margin-top:10px">
+            <button class="primary" id="submitChapterBtn">开始写这一章</button>
+            <span class="small muted" id="jobHint"></span>
+          </div>
+        </div>
+
+        <div class="card" id="jobCard">
+          <h3>任务状态</h3>
+          <div class="row" style="justify-content:space-between">
+            <div id="jobStateLine" class="muted">尚无进行中的任务</div>
+            <div class="row">
+              <button class="small" id="resumeJobBtn" disabled>恢复</button>
+              <button class="small warn" id="cancelJobBtn" disabled>取消</button>
+            </div>
+          </div>
+          <div class="progress"><i id="jobProgress"></i></div>
+          <div class="states" id="jobStates"></div>
+          <div class="small muted" id="jobMeta" style="margin-top:6px"></div>
+          <div id="jobQuestion" class="question hidden" style="margin-top:12px">
+            <div id="questionText"></div>
+            <div class="row" style="margin-top:8px">
+              <input type="text" id="answerInput" placeholder="你的回答（可自由补充）" style="flex:1">
+              <button class="primary" id="answerBtn">提交回答</button>
+            </div>
+            <div id="questionOptions" class="row small" style="margin-top:8px"></div>
+          </div>
+          <div id="jobError" class="err hidden" style="margin-top:12px"></div>
+          <div id="jobDraft" class="hidden" style="margin-top:12px">
+            <h4>待处理稿（未交付、未写入正史）</h4>
+            <div class="chapter-body" id="draftBody"></div>
+          </div>
+        </div>
+
+        <div class="card" id="deliveryCard" style="display:none">
+          <div class="row" style="justify-content:space-between">
+            <h3 id="deliveryTitle">本章已交付</h3>
+            <div class="row">
+              <button class="small" id="exportTxtBtn">导出 TXT</button>
+              <button class="small" id="exportMdBtn">导出 MD</button>
+            </div>
+          </div>
+          <div class="small muted" id="deliveryMeta" style="margin-bottom:8px"></div>
+          <div class="chapter-body" id="deliveryBody"></div>
+          <h4>连续性旁注（只描述已验证事实，不进入发布正文）</h4>
+          <div class="note" id="continuityNote"></div>
+        </div>
+      </div>
+
+      <!-- 样文与文风 -->
+      <div id="tab-style" class="hidden">
+        <div id="envNotice" class="notice hidden"></div>
+        <div class="card">
+          <h3>导入样文</h3>
+          <p class="small muted">TXT / MD / DOCX。原件只读保存；只清理确定非叙事的页码、页眉与导流语，不改写文风。</p>
+          <div class="row" style="margin-top:10px">
+            <input type="file" id="sampleFiles" multiple accept=".txt,.md,.docx">
+            <input type="text" id="sampleNote" placeholder="备注（可选）" style="flex:1">
+            <button class="primary" id="uploadSamplesBtn">导入</button>
+          </div>
+          <div id="importResult" class="small" style="margin-top:8px"></div>
+          <table style="margin-top:12px">
+            <thead><tr><th>文件</th><th>状态</th><th>片段</th><th>操作</th></tr></thead>
+            <tbody id="sourceRows"><tr><td colspan="4" class="muted">尚未导入样文</td></tr></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3>文风档案</h3>
+            <div class="row">
+              <button id="rebuildBtn">构建候选档案</button>
+              <button id="trialBtn">试写一次</button>
+            </div>
+          </div>
+          <div id="styleSummary" class="small muted" style="margin-top:6px">尚未构建候选档案。</div>
+          <div id="candidateArea" class="hidden" style="margin-top:12px">
+            <h4>候选规则</h4>
+            <ul class="rules" id="candidateRules"></ul>
+            <div class="small muted" id="candidateMeta"></div>
+            <div class="row" style="margin-top:10px">
+              <button class="primary" id="confirmStyleBtn">整体确认此档案</button>
+              <span class="small muted">确认前需完成一次试写；确认后正式写作可用。</span>
+            </div>
+          </div>
+          <div id="trialArea" class="hidden" style="margin-top:12px">
+            <h4>试写结果（只用于判断整体是否符合）</h4>
+            <div class="chapter-body" id="trialBody" style="max-height:36vh"></div>
+            <div id="trialSummary" class="small muted" style="margin-top:6px"></div>
+          </div>
+          <div id="feedbackArea" style="margin-top:16px">
+            <h4>文风反馈</h4>
+            <textarea id="feedbackText" rows="2" placeholder="直接说你的感觉，例如：对白短一点、少用比喻；只有说“以后都这样”才会长期生效。"></textarea>
+            <div class="row" style="margin-top:8px">
+              <button id="feedbackBtn">提交反馈</button>
+              <span class="small muted">默认只作用于当前文本；明确长期或跨章重复才会进入档案。</span>
+            </div>
+            <div id="feedbackList" class="small muted" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>已确认快照</h3>
+          <div id="snapshotList" class="small muted">无</div>
+        </div>
+      </div>
+
+      <!-- 章节 -->
+      <div id="tab-chapters" class="hidden">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3>已提交正史</h3>
+            <div class="row">
+              <button class="small" id="exportBookTxt">整本导出 TXT</button>
+              <button class="small" id="exportBookMd">整本导出 MD</button>
+            </div>
+          </div>
+          <table style="margin-top:10px">
+            <thead><tr><th>章</th><th>标题</th><th>字数</th><th>记忆版本</th><th>操作</th></tr></thead>
+            <tbody id="chapterRows"><tr><td colspan="5" class="muted">尚无章节</td></tr></tbody>
+          </table>
+        </div>
+        <div class="card" id="chapterView" style="display:none">
+          <div class="row" style="justify-content:space-between">
+            <h3 id="chapterViewTitle"></h3>
+            <div class="row">
+              <button class="small" id="chapterExportTxt">导出本章 TXT</button>
+            </div>
+          </div>
+          <div class="chapter-body" id="chapterViewBody"></div>
+          <h4>连续性旁注</h4>
+          <div class="note" id="chapterViewNote"></div>
+        </div>
+        <div class="card">
+          <h3>故事修正</h3>
+          <p class="small muted">明确修正会升记忆版本，旧事实保留为 superseded；历史正文不会自动改写。</p>
+          <textarea id="correctionText" rows="3" placeholder="例如：师父之前的死是假死，实际被囚。"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button id="correctionBtn">记录修正</button>
+            <span class="small muted" id="correctionHint"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 设置 -->
+      <div id="tab-settings" class="hidden">
+        <div class="card">
+          <h3>生成模型</h3>
+          <div class="grid2">
+            <label class="field">适配器
+              <select id="genAdapter">
+                <option value="mock">mock（离线模拟，仅测试）</option>
+                <option value="ollama">Ollama（本地 /api/chat）</option>
+                <option value="openai_compatible">OpenAI 兼容（llama.cpp / vLLM / LM Studio）</option>
+              </select>
+            </label>
+            <label class="field">端点
+              <input type="text" id="genEndpoint" placeholder="http://127.0.0.1:11434">
+            </label>
+            <label class="field">模型
+              <input type="text" id="genModel" placeholder="qwen2.5:7b">
+            </label>
+            <label class="field">执行位置（决定出口闸门）
+              <select id="genLocation">
+                <option value="local">local</option>
+                <option value="unknown">unknown（local_only 下会被拦截）</option>
+                <option value="remote">remote</option>
+              </select>
+            </label>
+            <label class="field">实测上下文 tokens
+              <input type="number" id="genTested" min="1024">
+            </label>
+            <label class="field">输出预算 tokens
+              <input type="number" id="genMaxOut" min="256">
+            </label>
+            <label class="field">API Key（本地服务通常留空）
+              <input type="password" id="genApiKey" placeholder="可留空">
+            </label>
+            <label class="field">模拟故障注入（仅 mock）
+              <select id="genMockMode">
+                <option value="normal">normal</option>
+                <option value="invalid_json">invalid_json</option>
+                <option value="truncate">truncate</option>
+                <option value="timeout">timeout</option>
+              </select>
+            </label>
+            <label class="field">角色（思考配置按角色保存）
+              <select id="genRole">
+                <option value="writer">writer（正文）</option>
+                <option value="verifier">verifier（校验）</option>
+                <option value="style_analyzer">style_analyzer（文风分析）</option>
+              </select>
+            </label>
+            <label class="field">思考协议
+              <select id="genThinkingProtocol">
+                <option value="none">无（通用 OpenAI 兼容）</option>
+                <option value="deepseek">DeepSeek 方言</option>
+              </select>
+            </label>
+            <label class="field">思考模式
+              <select id="genThinking">
+                <option value="disabled">disabled（不发送思考）</option>
+                <option value="enabled">enabled（思考开启，temperature 不生效）</option>
+              </select>
+            </label>
+            <label class="field">推理强度
+              <select id="genEffort">
+                <option value="none">none</option>
+                <option value="low">low</option>
+                <option value="high">high</option>
+                <option value="max">max</option>
+              </select>
+            </label>
+          </div>
+          <p class="small muted" style="margin-top:8px">保存只写本地配置，不会发起任何文章外发；需显式点“探测模型连接”才用受控内容做连通性检查。</p>
+          <div class="row" style="margin-top:12px">
+            <button class="primary" id="saveGenBtn">保存生成设置</button>
+            <button id="probeBtn">探测模型连接</button>
+          </div>
+          <div id="probeResult" class="small" style="margin-top:10px"></div>
+        </div>
+
+        <div class="card">
+          <h3>嵌入模型</h3>
+          <p class="small muted">未配置时明确降级为关键词/元数据检索，绝不使用零向量或随机向量。</p>
+          <div class="grid2">
+            <label class="field">适配器
+              <select id="embAdapter">
+                <option value="none">none（关键词检索）</option>
+                <option value="ollama">Ollama /api/embed</option>
+                <option value="openai_compatible">OpenAI 兼容 /v1/embeddings</option>
+              </select>
+            </label>
+            <label class="field">端点
+              <input type="text" id="embEndpoint">
+            </label>
+            <label class="field">模型
+              <input type="text" id="embModel">
+            </label>
+            <label class="field">执行位置
+              <select id="embLocation">
+                <option value="local">local</option>
+                <option value="unknown">unknown</option>
+                <option value="remote">remote</option>
+              </select>
+            </label>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="primary" id="saveEmbBtn">保存嵌入设置</button></div>
+        </div>
+
+        <div class="card">
+          <h3>隐私与章长</h3>
+          <div class="grid3">
+            <label class="field">隐私模式
+              <select id="privacyMode">
+                <option value="local_only">local_only（默认阻断远程）</option>
+                <option value="consented_cloud">仅按授权外发</option>
+              </select>
+            </label>
+            <label class="field">目标字数
+              <input type="number" id="chapTarget" min="300">
+            </label>
+            <label class="field">软下限
+              <input type="number" id="chapMin" min="200">
+            </label>
+            <label class="field">软上限
+              <input type="number" id="chapMax" min="300">
+            </label>
+            <label class="field">每章调用上限
+              <input type="number" id="chapCalls" min="1">
+            </label>
+            <label class="field">修订轮数上限
+              <input type="number" id="chapRounds" min="0" max="2">
+            </label>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="primary" id="savePrivacyBtn">保存</button>
+            <button id="resetSettingsBtn">恢复推荐设置</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>云端授权（仅在 consented_cloud 下生效）</h3>
+          <div class="grid2">
+            <label class="field">provider_id<input type="text" id="consentProvider" placeholder="openai_compatible"></label>
+            <label class="field">model_id<input type="text" id="consentModel" placeholder="模型名"></label>
+            <label class="field">endpoint<input type="text" id="consentEndpoint" placeholder="https://..."></label>
+            <label class="field">阶段（逗号分隔）<input type="text" id="consentStages" placeholder="draft,brief"></label>
+            <label class="field">数据类别<input type="text" id="consentCategories" placeholder="novel_memory,user_directive"></label>
+            <label class="field">允许样文原文
+              <select id="consentRaw"><option value="0">否</option><option value="1">是</option></select>
+            </label>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button id="createConsentBtn">创建授权</button>
+            <span class="small muted">安装/下载模型不等于允许发送创作数据。</span>
+          </div>
+          <div id="consentList" class="small" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <!-- 备份与隐私 -->
+      <div id="tab-ops" class="hidden">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3>本地备份</h3>
+            <button class="primary" id="backupBtn">立即备份</button>
+          </div>
+          <table style="margin-top:10px">
+            <thead><tr><th>文件</th><th>时间</th><th>大小</th><th>操作</th></tr></thead>
+            <tbody id="backupRows"><tr><td colspan="4" class="muted">无备份</td></tr></tbody>
+          </table>
+          <p class="small muted">恢复会排队到下次启动生效，避免在运行中写入半恢复状态。</p>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3>外发日志（最近 50 条）</h3>
+            <button class="small" id="refreshEgressBtn">刷新</button>
+          </div>
+          <table style="margin-top:10px">
+            <thead><tr><th>时间</th><th>Provider</th><th>阶段</th><th>决定</th><th>类别</th></tr></thead>
+            <tbody id="egressRows"><tr><td colspan="5" class="muted">无记录</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+<script src="/v31.js"></script>
+</body>
+</html>

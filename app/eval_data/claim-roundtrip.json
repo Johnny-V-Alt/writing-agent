@@ -1,0 +1,288 @@
+{
+  "version": "3.0",
+  "tests": [
+    {
+      "id": "R01",
+      "body": "陈默进了仓库，随后离开仓库回到码头。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "time-end",
+        "operation_id": "op-time-end",
+        "book_id": "book-synthetic",
+        "subject": {
+          "id": "chen",
+          "name": "陈默",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "location",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "location"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "仓库"
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "chen",
+          "before_version": 1
+        }
+      },
+      "expected_semantic": "contradicted"
+    },
+    {
+      "id": "R02",
+      "body": "陈默进了仓库，随后离开仓库回到码头。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "time-event",
+        "operation_id": "op-time-event",
+        "book_id": "book-synthetic",
+        "subject": {
+          "id": "chen",
+          "name": "陈默",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "location",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "location"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "仓库"
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "scene_event",
+          "chapter_no": 1,
+          "scene_id": "scene1",
+          "event_id": "event1",
+          "label": "进入时"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "chen",
+          "before_version": 1
+        }
+      },
+      "expected_semantic": "supported"
+    },
+    {
+      "id": "R03",
+      "body": "陈默没有钥匙，口袋里是空的。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "false",
+        "operation_id": "op-false",
+        "book_id": "book-synthetic",
+        "subject": {
+          "id": "chen",
+          "name": "陈默",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "has_key",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "has_key"
+          ]
+        },
+        "typed_value": {
+          "kind": "boolean",
+          "value": false
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "chen",
+          "before_version": 1
+        }
+      },
+      "expected_semantic": "supported"
+    },
+    {
+      "id": "R04",
+      "body": "陈默余额为零，老周有一百元。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "zero",
+        "operation_id": "op-zero",
+        "book_id": "book-synthetic",
+        "subject": {
+          "id": "chen",
+          "name": "陈默",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "balance",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "balance"
+          ]
+        },
+        "typed_value": {
+          "kind": "integer",
+          "value": 0
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "chen",
+          "before_version": 1
+        }
+      },
+      "expected_semantic": "supported"
+    },
+    {
+      "id": "R05",
+      "body": "陈默杀死了老周。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "patient",
+        "operation_id": "op-patient",
+        "book_id": "book-synthetic",
+        "subject": {
+          "id": "zhou",
+          "name": "老周",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "condition",
+          "agent_id": "chen",
+          "patient_id": "zhou",
+          "object_ids": [],
+          "property_path": [
+            "condition"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "死亡"
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "scene_event",
+          "chapter_no": 1,
+          "scene_id": "scene1",
+          "event_id": "event1",
+          "label": "死亡事件发生时"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "zhou",
+          "before_version": 1
+        }
+      },
+      "expected_semantic": "supported"
+    },
+    {
+      "id": "R06",
+      "body": "老周相信陈默死亡。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "belief",
+        "operation_id": "op-belief",
+        "book_id": "book-synthetic",
+        "subject": {
+          "id": "chen",
+          "name": "陈默",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "condition",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "condition"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "死亡"
+        },
+        "epistemic": "belief",
+        "holder_id": "zhou",
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "chen",
+          "before_version": 1
+        }
+      },
+      "expected_semantic": "supported"
+    }
+  ],
+  "invariant": "Provider最终messages中的完整Claim等于本输入，hash包含时间/roles/类型；不要用expected_semantic替代实际核查。",
+  "entities": [
+    {
+      "id": "chen",
+      "name": "陈默",
+      "aliases": []
+    },
+    {
+      "id": "zhou",
+      "name": "老周",
+      "aliases": []
+    }
+  ]
+}

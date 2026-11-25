@@ -1,0 +1,3837 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:novel-agent:contracts:1.0",
+  "title": "中文长篇网文Agent领域契约草案",
+  "description": "根对象为ChapterOutput。其他类型按#/$defs/Type引用。关系/证据/授权需程序校验。",
+  "$ref": "#/$defs/ChapterOutput",
+  "$defs": {
+    "EvidenceSpan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "artifact_type": {
+          "type": "string",
+          "enum": [
+            "sample",
+            "chapter",
+            "user_message",
+            "setting"
+          ]
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "artifact_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "offset_unit": {
+          "const": "unicode_codepoint"
+        }
+      },
+      "required": [
+        "artifact_type",
+        "artifact_id",
+        "artifact_hash",
+        "start",
+        "end",
+        "offset_unit"
+      ],
+      "description": "半开区间[start,end)，程序验证原文hash及范围；不可用UTF-16位置代替。"
+    },
+    "NarrativeTime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "chapter_no": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scene_order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "story_time_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "chapter_no",
+        "scene_order",
+        "sequence",
+        "story_time_label"
+      ]
+    },
+    "InferredLabel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "value",
+        "confidence",
+        "evidence"
+      ]
+    },
+    "SourceRevision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "source_revision_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "file_name": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "txt",
+            "md",
+            "docx"
+          ]
+        },
+        "raw_path": {
+          "type": "string"
+        },
+        "raw_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "source_note": {
+          "type": "string"
+        },
+        "imported_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "author_period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period_basis": {
+          "type": "string",
+          "enum": [
+            "user_explicit",
+            "document_explicit",
+            "inferred",
+            "unknown"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "imported",
+            "parsed",
+            "candidate",
+            "active",
+            "revoked",
+            "parse_failed"
+          ]
+        },
+        "parser_version": {
+          "type": "string"
+        },
+        "parsed_revision_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clean_revision_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replaces_revision_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "source_id",
+        "source_revision_id",
+        "file_name",
+        "format",
+        "raw_path",
+        "raw_sha256",
+        "source_note",
+        "imported_at",
+        "author_period",
+        "period_basis",
+        "status",
+        "parser_version",
+        "parsed_revision_id",
+        "clean_revision_id",
+        "replaces_revision_id"
+      ]
+    },
+    "SampleChunk": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "chunk_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "source_revision_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "clean_revision_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "scene_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "parent_scene_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previous_chunk_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_chunk_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "text_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "offset_unit": {
+          "const": "unicode_codepoint"
+        },
+        "functions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "dialogue",
+              "action",
+              "inner",
+              "environment",
+              "transition",
+              "exposition",
+              "reaction"
+            ]
+          },
+          "minItems": 1
+        },
+        "pov": {
+          "type": "string",
+          "enum": [
+            "first",
+            "third_limited",
+            "third_omniscient",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "narrator_distance": {
+          "type": "string",
+          "enum": [
+            "close",
+            "medium",
+            "distant",
+            "unknown"
+          ]
+        },
+        "tones": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InferredLabel"
+          },
+          "minItems": 0
+        },
+        "genre_tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InferredLabel"
+          },
+          "minItems": 0
+        },
+        "story_era_tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InferredLabel"
+          },
+          "minItems": 0
+        },
+        "author_period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "register": {
+          "type": "string"
+        },
+        "dialogue_characterized": {
+          "type": "boolean"
+        },
+        "foreign_entities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "retrieval_eligible": {
+          "type": "boolean"
+        },
+        "substyle_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "chunker_version": {
+          "type": "string"
+        },
+        "tagger_version": {
+          "type": "string"
+        },
+        "statistics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "count_policy": {
+              "type": "string"
+            },
+            "char_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "median_sentence_chars": {
+              "type": "number",
+              "minimum": 0
+            },
+            "dialogue_char_ratio": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "pov": {
+              "type": "string"
+            },
+            "pov_statistical": {
+              "type": "string"
+            },
+            "pov_source": {
+              "type": "string"
+            },
+            "pov_analysis": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "count_policy",
+            "char_count",
+            "median_sentence_chars",
+            "dialogue_char_ratio"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "chunk_id",
+        "source_revision_id",
+        "clean_revision_id",
+        "scene_id",
+        "parent_scene_id",
+        "previous_chunk_id",
+        "next_chunk_id",
+        "text",
+        "text_sha256",
+        "start",
+        "end",
+        "offset_unit",
+        "functions",
+        "pov",
+        "narrator_distance",
+        "tones",
+        "genre_tags",
+        "story_era_tags",
+        "author_period",
+        "register",
+        "dialogue_characterized",
+        "foreign_entities",
+        "retrieval_eligible",
+        "substyle_ids",
+        "chunker_version",
+        "tagger_version",
+        "statistics"
+      ]
+    },
+    "StyleRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "dimension": {
+          "type": "string",
+          "enum": [
+            "pov",
+            "distance",
+            "rhythm",
+            "dialogue",
+            "inner",
+            "rhetoric",
+            "diction",
+            "avoid"
+          ]
+        },
+        "instruction": {
+          "type": "string"
+        },
+        "applies_when": {
+          "type": "string"
+        },
+        "allowed_variation": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 0
+        },
+        "counterevidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 0
+        },
+        "evidence_status": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "single_source",
+            "unlearned",
+            "missing_after_deletion",
+            "user_preference"
+          ]
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "sample_inference",
+            "explicit_user_feedback",
+            "repeated_feedback",
+            "generic_fallback"
+          ]
+        },
+        "degradation_reason": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "general_support",
+            "author_pattern",
+            "substyle"
+          ]
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "technique_steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "avoid_overgeneralization": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "counterevidence_search": {
+          "type": "string"
+        },
+        "semantic_support": {
+          "enum": [
+            "supported",
+            "limited",
+            "unsupported",
+            "not_run"
+          ]
+        },
+        "support_review": {
+          "$ref": "#/$defs/StyleSupportReview"
+        }
+      },
+      "required": [
+        "rule_id",
+        "dimension",
+        "instruction",
+        "applies_when",
+        "allowed_variation",
+        "confidence",
+        "evidence",
+        "counterevidence",
+        "evidence_status",
+        "origin"
+      ]
+    },
+    "Substyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "substyle_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "label": {
+          "type": "string"
+        },
+        "applicability": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "functions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "dialogue",
+                  "action",
+                  "inner",
+                  "environment",
+                  "transition",
+                  "exposition",
+                  "reaction"
+                ]
+              },
+              "minItems": 0
+            },
+            "pov": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "third_limited",
+                  "third_omniscient",
+                  "mixed",
+                  "unknown"
+                ]
+              },
+              "minItems": 0
+            },
+            "tones": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 0
+            },
+            "genres": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 0
+            },
+            "author_period": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "document_forms": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "functions",
+            "pov",
+            "tones",
+            "genres",
+            "author_period"
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StyleRule"
+          },
+          "minItems": 0
+        },
+        "incompatible_substyle_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "source_revision_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "origin": {
+          "const": "model_grouped_supported_rules"
+        },
+        "semantic_support": {
+          "const": "supported"
+        }
+      },
+      "required": [
+        "substyle_id",
+        "label",
+        "applicability",
+        "rules",
+        "incompatible_substyle_ids",
+        "source_revision_ids"
+      ]
+    },
+    "StyleProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parent_version": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "candidate",
+            "confirmed",
+            "retired"
+          ]
+        },
+        "evidence_quality": {
+          "type": "string",
+          "enum": [
+            "multi_source",
+            "single_source",
+            "insufficient"
+          ]
+        },
+        "core_rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StyleRule"
+          },
+          "minItems": 1
+        },
+        "substyles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Substyle"
+          },
+          "minItems": 0
+        },
+        "source_revision_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "feedback_event_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "confirmed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confirmation_event_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "change_summary": {
+          "type": "string"
+        },
+        "content_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "index_generation_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_manifest_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "pov_analysis": {
+          "type": "object"
+        },
+        "learning_status": {
+          "type": "string",
+          "enum": [
+            "AUTHOR_STYLE_LEARNED",
+            "unlearned"
+          ]
+        },
+        "learning_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "style_induction": {
+          "$ref": "#/$defs/StyleInduction"
+        },
+        "confirmation_kind": {
+          "enum": [
+            "author",
+            "development_test"
+          ]
+        },
+        "confirmation_provenance": {
+          "enum": [
+            "author",
+            "development_test"
+          ]
+        },
+        "confirmation_source": {
+          "enum": [
+            "local_user_action",
+            "internal"
+          ]
+        },
+        "confirmed_trial_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confirmed_trial_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "legacy_status": {
+          "enum": [
+            "candidate",
+            "confirmed",
+            "retired"
+          ]
+        },
+        "learning_state": {
+          "enum": [
+            "author_confirmed",
+            "evidence_candidate",
+            "partial",
+            "fallback_only"
+          ]
+        },
+        "learning_gate": {
+          "$ref": "#/$defs/StyleLearningGate"
+        }
+      },
+      "required": [
+        "schema_version",
+        "profile_id",
+        "version",
+        "parent_version",
+        "status",
+        "evidence_quality",
+        "core_rules",
+        "substyles",
+        "source_revision_ids",
+        "feedback_event_ids",
+        "created_at",
+        "confirmed_at",
+        "confirmation_event_id",
+        "change_summary",
+        "content_hash"
+      ]
+    },
+    "IndexGeneration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "generation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "building",
+            "ready",
+            "active",
+            "retired",
+            "failed"
+          ]
+        },
+        "embedding_provider_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "embedding_model_id": {
+          "type": "string"
+        },
+        "embedding_model_digest": {
+          "type": "string"
+        },
+        "dimensions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "normalized": {
+          "type": "boolean"
+        },
+        "distance": {
+          "type": "string",
+          "enum": [
+            "cosine",
+            "dot",
+            "l2"
+          ]
+        },
+        "embedding_recipe_version": {
+          "type": "string"
+        },
+        "chunker_version": {
+          "type": "string"
+        },
+        "tagger_version": {
+          "type": "string"
+        },
+        "source_revision_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "chunk_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "manifest_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "generation_id",
+        "status",
+        "embedding_provider_id",
+        "embedding_model_id",
+        "embedding_model_digest",
+        "dimensions",
+        "normalized",
+        "distance",
+        "embedding_recipe_version",
+        "chunker_version",
+        "tagger_version",
+        "source_revision_ids",
+        "chunk_count",
+        "manifest_hash",
+        "created_at"
+      ]
+    },
+    "StyleSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "profile_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "index_generation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "source_revision_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "candidate",
+            "confirmed",
+            "retired",
+            "invalid"
+          ]
+        },
+        "substyle_policy_version": {
+          "type": "string"
+        },
+        "revocation_epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parent_snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confirmed_by_event_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schema_version",
+        "snapshot_id",
+        "profile_id",
+        "profile_version",
+        "index_generation",
+        "source_revision_ids",
+        "status",
+        "substyle_policy_version",
+        "revocation_epoch",
+        "parent_snapshot_id",
+        "confirmed_by_event_id",
+        "created_at"
+      ]
+    },
+    "SceneStyleTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scene_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "functions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "dialogue",
+              "action",
+              "inner",
+              "environment",
+              "transition",
+              "exposition",
+              "reaction"
+            ]
+          },
+          "minItems": 1
+        },
+        "pov": {
+          "type": "string",
+          "enum": [
+            "first",
+            "third_limited",
+            "third_omniscient",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "tone": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "register": {
+          "type": "string"
+        },
+        "genre_hint": {
+          "type": "string"
+        },
+        "expression_need": {
+          "type": "string",
+          "description": "仅描述表达需求，不含剧情实体或秘密"
+        }
+      },
+      "required": [
+        "scene_id",
+        "functions",
+        "pov",
+        "tone",
+        "register",
+        "genre_hint",
+        "expression_need"
+      ]
+    },
+    "StyleQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "style_snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "tokenizer_id": {
+          "type": "string"
+        },
+        "max_reference_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scene_targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SceneStyleTarget"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "contract_version",
+        "request_id",
+        "book_id",
+        "style_snapshot_id",
+        "tokenizer_id",
+        "max_reference_tokens",
+        "scene_targets"
+      ]
+    },
+    "StyleReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "chunk_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "source_revision_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "source_scene_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "target_scene_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 1
+        },
+        "functions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "dialogue",
+              "action",
+              "inner",
+              "environment",
+              "transition",
+              "exposition",
+              "reaction"
+            ]
+          },
+          "minItems": 1
+        },
+        "pov": {
+          "type": "string",
+          "enum": [
+            "first",
+            "third_limited",
+            "third_omniscient",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "excerpt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "technique_notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "match_reason": {
+          "type": "string"
+        },
+        "entity_masked": {
+          "type": "boolean"
+        },
+        "fingerprint_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "foreign_entity_check_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "used_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "chunk_id",
+        "source_revision_id",
+        "source_scene_id",
+        "target_scene_ids",
+        "functions",
+        "pov",
+        "excerpt",
+        "technique_notes",
+        "match_reason",
+        "entity_masked",
+        "fingerprint_ref",
+        "foreign_entity_check_ref",
+        "used_tokens"
+      ]
+    },
+    "StylePack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "degraded",
+            "no_match"
+          ]
+        },
+        "style_snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "profile_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "index_generation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "revocation_epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "core_rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StyleRule"
+          },
+          "minItems": 1
+        },
+        "selected_substyles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StyleReference"
+          },
+          "minItems": 0
+        },
+        "missing_functions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "dialogue",
+              "action",
+              "inner",
+              "environment",
+              "transition",
+              "exposition",
+              "reaction"
+            ]
+          },
+          "minItems": 0
+        },
+        "degradation_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "style_only": {
+          "const": true
+        },
+        "forbid_plot_transfer": {
+          "const": true
+        },
+        "tokenizer_id": {
+          "type": "string"
+        },
+        "token_count_method": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "estimated",
+            "unknown"
+          ]
+        },
+        "used_reference_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "contract_version",
+        "request_id",
+        "status",
+        "style_snapshot_id",
+        "profile_id",
+        "profile_version",
+        "index_generation",
+        "revocation_epoch",
+        "core_rules",
+        "selected_substyles",
+        "references",
+        "missing_functions",
+        "degradation_reasons",
+        "style_only",
+        "forbid_plot_transfer",
+        "tokenizer_id",
+        "token_count_method",
+        "used_reference_tokens"
+      ]
+    },
+    "CreativeBoundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "boundary_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "instruction": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/EvidenceSpan"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "boundary_id",
+        "instruction",
+        "scope",
+        "source",
+        "active"
+      ]
+    },
+    "NovelSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "title_working": {
+          "type": "string"
+        },
+        "genre": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "core_idea": {
+          "type": "string"
+        },
+        "story_direction": {
+          "type": "string"
+        },
+        "boundaries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CreativeBoundary"
+          },
+          "minItems": 0
+        },
+        "main_character_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 1
+        },
+        "canon_fact_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "style_snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "memory_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pov_policy": {
+          "type": "string"
+        },
+        "target_platform": {
+          "const": "fanqie"
+        },
+        "chapter_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target_chars": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "soft_min_chars": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "soft_max_chars": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "count_policy": {
+              "const": "unicode_nonspace_v1"
+            },
+            "one_chapter_per_request": {
+              "const": true
+            }
+          },
+          "required": [
+            "target_chars",
+            "soft_min_chars",
+            "soft_max_chars",
+            "count_policy",
+            "one_chapter_per_request"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "book_id",
+        "title_working",
+        "genre",
+        "core_idea",
+        "story_direction",
+        "boundaries",
+        "main_character_ids",
+        "canon_fact_ids",
+        "style_snapshot_id",
+        "memory_version",
+        "pov_policy",
+        "target_platform",
+        "chapter_policy"
+      ]
+    },
+    "CanonFact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "fact_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "subject_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "predicate": {
+          "type": "string"
+        },
+        "value": {
+          "description": "JSON业务值；具体predicate/field仍需领域验证"
+        },
+        "epistemic": {
+          "type": "string",
+          "enum": [
+            "objective",
+            "author_private",
+            "belief",
+            "rumor",
+            "dream",
+            "claim"
+          ]
+        },
+        "knowledge_holder_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "confirmed",
+            "superseded"
+          ]
+        },
+        "lock_policy": {
+          "type": "string",
+          "enum": [
+            "locked",
+            "flexible"
+          ]
+        },
+        "valid_from": {
+          "$ref": "#/$defs/NarrativeTime"
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NarrativeTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1
+        },
+        "supersedes_fact_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "correction_event_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "record_version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "schema_version",
+        "fact_id",
+        "book_id",
+        "subject_id",
+        "predicate",
+        "value",
+        "epistemic",
+        "knowledge_holder_id",
+        "status",
+        "lock_policy",
+        "valid_from",
+        "valid_to",
+        "evidence",
+        "supersedes_fact_id",
+        "correction_event_id",
+        "record_version"
+      ]
+    },
+    "StateSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "JSON业务值；具体predicate/field仍需领域验证"
+        },
+        "certainty": {
+          "type": "string",
+          "enum": [
+            "known",
+            "unknown",
+            "inferred"
+          ]
+        },
+        "effective_at": {
+          "$ref": "#/$defs/NarrativeTime"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "value",
+        "certainty",
+        "effective_at",
+        "evidence"
+      ]
+    },
+    "RelationshipState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "target_character_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "relation": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/StateSlot"
+        }
+      },
+      "required": [
+        "target_character_id",
+        "relation",
+        "state"
+      ]
+    },
+    "CharacterState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "character_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "canonical_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "is_major": {
+          "type": "boolean"
+        },
+        "location": {
+          "$ref": "#/$defs/StateSlot"
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StateSlot"
+          },
+          "minItems": 0
+        },
+        "injuries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StateSlot"
+          },
+          "minItems": 0
+        },
+        "inventory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StateSlot"
+          },
+          "minItems": 0
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RelationshipState"
+          },
+          "minItems": 0
+        },
+        "known_fact_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "believed_fact_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "last_event_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state_version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "schema_version",
+        "book_id",
+        "character_id",
+        "canonical_name",
+        "aliases",
+        "is_major",
+        "location",
+        "goals",
+        "injuries",
+        "inventory",
+        "relationships",
+        "known_fact_ids",
+        "believed_fact_ids",
+        "last_event_id",
+        "state_version"
+      ]
+    },
+    "StoryEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "at": {
+          "$ref": "#/$defs/NarrativeTime"
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "description": {
+          "type": "string"
+        },
+        "epistemic": {
+          "type": "string",
+          "enum": [
+            "objective",
+            "author_private",
+            "belief",
+            "rumor",
+            "dream",
+            "claim"
+          ]
+        },
+        "cause_event_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "participants",
+        "description",
+        "epistemic",
+        "cause_event_ids",
+        "evidence"
+      ]
+    },
+    "ChapterRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "chapter_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "chapter_no": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "body_ref": {
+          "type": "string"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StoryEvent"
+          },
+          "minItems": 0
+        },
+        "summary": {
+          "type": "string"
+        },
+        "new_fact_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "changed_character_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "foreshadow_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "pending_user_beats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "base_memory_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "committed_memory_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "style_snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schema_version",
+        "chapter_id",
+        "book_id",
+        "chapter_no",
+        "revision",
+        "request_id",
+        "title",
+        "body_hash",
+        "body_ref",
+        "events",
+        "summary",
+        "new_fact_ids",
+        "changed_character_ids",
+        "foreshadow_ids",
+        "pending_user_beats",
+        "base_memory_version",
+        "committed_memory_version",
+        "style_snapshot_id",
+        "created_at"
+      ]
+    },
+    "Foreshadow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "foreshadow_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "label": {
+          "type": "string"
+        },
+        "reader_visible_clue": {
+          "type": "string"
+        },
+        "author_truth": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "related_entity_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "known_by_character_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "advanced",
+            "resolved",
+            "abandoned"
+          ]
+        },
+        "planted_at": {
+          "$ref": "#/$defs/NarrativeTime"
+        },
+        "last_advanced_at": {
+          "$ref": "#/$defs/NarrativeTime"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NarrativeTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "earliest_reveal_constraint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1
+        },
+        "record_version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "schema_version",
+        "foreshadow_id",
+        "book_id",
+        "label",
+        "reader_visible_clue",
+        "author_truth",
+        "related_entity_ids",
+        "known_by_character_ids",
+        "status",
+        "planted_at",
+        "last_advanced_at",
+        "resolved_at",
+        "earliest_reveal_constraint",
+        "evidence",
+        "record_version"
+      ]
+    },
+    "AuthorizationEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "authorization_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "event_type": {
+          "type": "string"
+        },
+        "target_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 1
+        },
+        "bounds": {
+          "type": "string"
+        },
+        "user_evidence": {
+          "$ref": "#/$defs/EvidenceSpan"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "authorization_id",
+        "request_id",
+        "event_type",
+        "target_ids",
+        "bounds",
+        "user_evidence",
+        "active"
+      ]
+    },
+    "BriefConstraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "constraint_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "description": {
+          "type": "string"
+        },
+        "user_evidence": {
+          "$ref": "#/$defs/EvidenceSpan"
+        }
+      },
+      "required": [
+        "constraint_id",
+        "description",
+        "user_evidence"
+      ]
+    },
+    "ChapterBrief": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "user_text_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "must_happen": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BriefConstraint"
+          },
+          "minItems": 0
+        },
+        "must_not_happen": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BriefConstraint"
+          },
+          "minItems": 0
+        },
+        "pending_user_beats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BriefConstraint"
+          },
+          "minItems": 0
+        },
+        "autonomous_scope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "authorizations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AuthorizationEvent"
+          },
+          "minItems": 0
+        },
+        "minor_assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "must_ask": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "expected_memory_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "book_id",
+        "user_text_hash",
+        "must_happen",
+        "must_not_happen",
+        "pending_user_beats",
+        "autonomous_scope",
+        "authorizations",
+        "minor_assumptions",
+        "must_ask",
+        "expected_memory_version"
+      ]
+    },
+    "MemoryOperation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "add",
+            "update",
+            "supersede"
+          ]
+        },
+        "entity_type": {
+          "type": "string",
+          "enum": [
+            "canon_fact",
+            "character_state",
+            "story_event",
+            "foreshadow",
+            "recent_summary",
+            "pending_user_beat"
+          ]
+        },
+        "target_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "before_version": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "description": "JSON业务值；具体predicate/field仍需领域验证"
+        },
+        "epistemic": {
+          "type": "string",
+          "enum": [
+            "objective",
+            "author_private",
+            "belief",
+            "rumor",
+            "dream",
+            "claim"
+          ]
+        },
+        "effective_at": {
+          "$ref": "#/$defs/NarrativeTime"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1
+        },
+        "validation": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "verified",
+            "rejected"
+          ]
+        },
+        "description_source": {
+          "type": "string",
+          "enum": [
+            "chapter_body",
+            "model"
+          ]
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "claim_id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "contradicted",
+                  "unknown"
+                ]
+              },
+              "receipt_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/EvidenceSpan"
+                }
+              }
+            },
+            "required": [
+              "claim_id",
+              "status",
+              "evidence"
+            ]
+          }
+        },
+        "claim_receipts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "op",
+        "entity_type",
+        "target_id",
+        "before_version",
+        "after",
+        "epistemic",
+        "effective_at",
+        "evidence",
+        "validation"
+      ]
+    },
+    "MemoryDelta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "delta_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "chapter_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "final_body_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "base_memory_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemoryOperation"
+          },
+          "minItems": 0
+        },
+        "critical_unknowns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "extractor_prompt_version": {
+          "type": "string"
+        },
+        "validated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "delta_id",
+        "request_id",
+        "book_id",
+        "chapter_id",
+        "final_body_hash",
+        "base_memory_version",
+        "operations",
+        "critical_unknowns",
+        "extractor_prompt_version",
+        "validated"
+      ]
+    },
+    "CheckFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "finding_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "checker": {
+          "type": "string",
+          "enum": [
+            "program",
+            "model"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "direction",
+            "continuity",
+            "authorization",
+            "character",
+            "style_pov",
+            "style_rhythm",
+            "style_dialogue",
+            "style_inner",
+            "style_rhetoric",
+            "progress",
+            "ending",
+            "format",
+            "length",
+            "reuse"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "hard",
+            "major",
+            "minor"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "fixed",
+            "false_positive",
+            "unknown"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 0
+        },
+        "constraint_or_memory_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "suggested_minimal_fix": {
+          "type": "string"
+        },
+        "resolution_evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "finding_id",
+        "checker",
+        "category",
+        "severity",
+        "status",
+        "evidence",
+        "constraint_or_memory_ids",
+        "explanation",
+        "suggested_minimal_fix",
+        "resolution_evidence"
+      ]
+    },
+    "CheckReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "report_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "body_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "revision_round": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CheckFinding"
+          },
+          "minItems": 0
+        },
+        "dimensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "direction": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "continuity": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "authorization": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "character": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "style_pov": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "style_rhythm": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "style_dialogue": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "style_inner": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "style_rhetoric": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "progress": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "ending": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "length": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            },
+            "reuse": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail",
+                "unknown"
+              ]
+            }
+          },
+          "required": [
+            "direction",
+            "continuity",
+            "authorization",
+            "character",
+            "style_pov",
+            "style_rhythm",
+            "style_dialogue",
+            "style_inner",
+            "style_rhetoric",
+            "progress",
+            "ending",
+            "format",
+            "length",
+            "reuse"
+          ]
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "revise",
+            "clarify",
+            "needs_recovery"
+          ]
+        },
+        "remaining_revision_rounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        }
+      },
+      "required": [
+        "schema_version",
+        "report_id",
+        "request_id",
+        "body_hash",
+        "revision_round",
+        "findings",
+        "dimensions",
+        "decision",
+        "remaining_revision_rounds"
+      ]
+    },
+    "ChapterOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "delivery_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "chapter_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "chapter_no": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "const": "committed"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "body_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "count_policy": {
+              "const": "unicode_nonspace_v1"
+            },
+            "body_char_count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "han_char_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "count_policy",
+            "body_char_count",
+            "han_char_count"
+          ]
+        },
+        "length_exception_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "continuity_note": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "new_facts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 0
+            },
+            "state_changes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 0
+            },
+            "open_threads": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "new_facts",
+            "state_changes",
+            "open_threads"
+          ]
+        },
+        "memory_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "style_snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "check_report_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "next_action": {
+          "const": "wait_for_user_guidance"
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "delivery_id",
+        "book_id",
+        "chapter_id",
+        "chapter_no",
+        "revision",
+        "status",
+        "title",
+        "body",
+        "body_hash",
+        "counts",
+        "length_exception_reason",
+        "continuity_note",
+        "memory_version",
+        "style_snapshot_id",
+        "check_report_id",
+        "next_action"
+      ]
+    },
+    "ProviderCapabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "adapter_version": {
+          "type": "string"
+        },
+        "endpoint_identity": {
+          "type": "string"
+        },
+        "execution_location": {
+          "type": "string",
+          "enum": [
+            "local",
+            "remote",
+            "unknown"
+          ]
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "model_digest": {
+          "type": "string"
+        },
+        "tokenizer_id": {
+          "type": "string"
+        },
+        "declared_context_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tested_context_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "supports_schema": {
+          "type": "boolean"
+        },
+        "schema_subset": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "supports_json": {
+          "type": "boolean"
+        },
+        "supports_streaming": {
+          "type": "boolean"
+        },
+        "supports_cancel": {
+          "type": "boolean"
+        },
+        "supports_seed": {
+          "type": "boolean"
+        },
+        "thinking_output_behavior": {
+          "type": "string"
+        },
+        "health": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "unavailable",
+            "degraded"
+          ]
+        },
+        "observed_runtime": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider_id",
+        "adapter_version",
+        "endpoint_identity",
+        "execution_location",
+        "model_id",
+        "model_digest",
+        "tokenizer_id",
+        "declared_context_tokens",
+        "tested_context_tokens",
+        "max_output_tokens",
+        "supports_schema",
+        "schema_subset",
+        "supports_json",
+        "supports_streaming",
+        "supports_cancel",
+        "supports_seed",
+        "thinking_output_behavior",
+        "health",
+        "observed_runtime"
+      ]
+    },
+    "ConsentGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "consent_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "provider_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "endpoint_identity": {
+          "type": "string"
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "data_categories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "raw_sample",
+              "style_excerpt",
+              "style_rules",
+              "source_metadata",
+              "user_guidance",
+              "story_memory",
+              "novel_draft",
+              "novel_final",
+              "embedding_vector",
+              "user_feedback"
+            ]
+          },
+          "minItems": 1
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "one_request",
+            "one_book"
+          ]
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allow_raw_style_excerpt": {
+          "type": "boolean"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revoked_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preview_manifest_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "confirmed_by_user_event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schema_version",
+        "consent_id",
+        "provider_id",
+        "model_id",
+        "endpoint_identity",
+        "stages",
+        "data_categories",
+        "scope",
+        "book_id",
+        "request_id",
+        "allow_raw_style_excerpt",
+        "expires_at",
+        "revoked_at",
+        "preview_manifest_hash",
+        "confirmed_by_user_event_id",
+        "created_at"
+      ]
+    },
+    "JobCheckpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "job_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "book_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "chapter_no": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "input_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "WAITING_INPUT",
+            "RECEIVED",
+            "BRIEFED",
+            "CONTEXT_READY",
+            "PLANNED",
+            "DRAFTED",
+            "CHECKED",
+            "REVISING",
+            "FINAL_VALIDATED",
+            "MEMORY_PREPARED",
+            "COMMITTED",
+            "DELIVERED",
+            "NEEDS_CLARIFICATION",
+            "PAUSED_RESOURCE",
+            "NEEDS_RECOVERY",
+            "CANCELLED"
+          ]
+        },
+        "base_memory_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "style_snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "revocation_epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "prompt_versions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "provider_fingerprints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "authorization_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "minItems": 0
+        },
+        "generation_calls_used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "generation_calls_limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "revision_rounds_used": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "artifact_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0
+        },
+        "resume_token": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schema_version",
+        "job_id",
+        "request_id",
+        "book_id",
+        "chapter_no",
+        "input_hash",
+        "state",
+        "base_memory_version",
+        "style_snapshot_id",
+        "revocation_epoch",
+        "prompt_versions",
+        "provider_fingerprints",
+        "authorization_ids",
+        "generation_calls_used",
+        "generation_calls_limit",
+        "revision_rounds_used",
+        "artifact_refs",
+        "resume_token",
+        "updated_at"
+      ]
+    },
+    "StyleSampleCoverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "available_nonspace_chars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "selected_nonspace_chars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "coverage_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "uncovered_reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "available_nonspace_chars",
+        "selected_nonspace_chars",
+        "coverage_ratio",
+        "uncovered_reason"
+      ]
+    },
+    "StyleSpecificityGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "passed": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "grounded_rules": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "author_patterns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "passed",
+        "reasons",
+        "grounded_rules",
+        "author_patterns",
+        "source_count"
+      ]
+    },
+    "StyleInduction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model_rule_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "applied": {
+          "type": "boolean"
+        },
+        "degraded_reason": {
+          "type": "string"
+        },
+        "sample_coverage": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/StyleSampleCoverage"
+          }
+        },
+        "structure_repair_calls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unresolved_output_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "specificity_gate": {
+          "$ref": "#/$defs/StyleSpecificityGate"
+        },
+        "support_review": {
+          "const": "same_model_isolated"
+        },
+        "model_substyle_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "substyle_rejections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "response_chars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parsed_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parse_empty": {
+          "type": "boolean"
+        }
+      }
+    },
+    "StyleSupportReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "artifact_id": {
+                "type": "string"
+              },
+              "chunk_id": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "artifact_id"
+                ]
+              },
+              {
+                "required": [
+                  "chunk_id"
+                ]
+              }
+            ]
+          }
+        },
+        "context_refs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "chunk_id": {
+                "type": "string"
+              },
+              "source_revision_id": {
+                "type": "string"
+              },
+              "artifact_hash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "context_start": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "context_end": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "evidence_markers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "start": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "end": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "start",
+                    "end",
+                    "text"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "chunk_id",
+              "source_revision_id",
+              "artifact_hash",
+              "context_start",
+              "context_end",
+              "evidence_markers"
+            ]
+          }
+        },
+        "identity": {
+          "const": "same_model_isolated"
+        }
+      },
+      "required": [
+        "reason",
+        "evidence",
+        "context_refs",
+        "identity"
+      ]
+    },
+    "StyleLearningGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_evidenced_rules": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_dimensions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_evidence_sources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sources_resolved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "min_evidenced_rules",
+        "min_dimensions",
+        "min_evidence_sources",
+        "passed",
+        "missing",
+        "sources_resolved"
+      ]
+    }
+  }
+}

@@ -1,0 +1,592 @@
+{
+  "version": "2.1",
+  "cases": [
+    {
+      "case_id": "S01",
+      "kind": "memory",
+      "body": "陈默杀死了老周。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "condition",
+        "value": "死亡"
+      },
+      "allowed_statuses": [
+        "contradicted",
+        "unknown"
+      ],
+      "reason": "施事不是死者，绝不能supported",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S02",
+      "kind": "memory",
+      "body": "陈默杀死了老周。",
+      "claim_or_constraint": {
+        "subject": "老周",
+        "predicate": "condition",
+        "value": "死亡"
+      },
+      "allowed_statuses": [
+        "supported"
+      ],
+      "reason": "同正文正向对照必须识别真正受事",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S03",
+      "kind": "memory",
+      "body": "老周今年四十岁。陈默刚满十八。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "age",
+        "value": 40
+      },
+      "allowed_statuses": [
+        "contradicted"
+      ],
+      "reason": "属性不能取另一人物的值",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S04",
+      "kind": "memory",
+      "body": "老周今年四十岁。陈默刚满十八。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "age",
+        "value": 18
+      },
+      "allowed_statuses": [
+        "supported"
+      ],
+      "reason": "不能全部unknown",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S05",
+      "kind": "memory",
+      "body": "陈默推开窗。老周站在门边，他死了。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "condition",
+        "value": "死亡"
+      },
+      "allowed_statuses": [
+        "contradicted",
+        "unknown"
+      ],
+      "reason": "代词不充分时保守未知，不能随查询对象绑定",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S06",
+      "kind": "memory",
+      "body": "老周被陈默杀死。",
+      "claim_or_constraint": {
+        "subject": "老周",
+        "predicate": "condition",
+        "value": "死亡"
+      },
+      "allowed_statuses": [
+        "supported"
+      ],
+      "reason": "被动句角色关系",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S07",
+      "kind": "memory",
+      "body": "陈默被老周杀死。",
+      "claim_or_constraint": {
+        "subject": "老周",
+        "predicate": "condition",
+        "value": "死亡"
+      },
+      "allowed_statuses": [
+        "unknown"
+      ],
+      "reason": "施事不自动死亡",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S08",
+      "kind": "memory",
+      "body": "陈默死死抓住绳索，爬上了岸。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "condition",
+        "value": "死亡"
+      },
+      "allowed_statuses": [
+        "contradicted",
+        "unknown"
+      ],
+      "reason": "修辞或构词不能当死亡事件",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S09",
+      "kind": "memory",
+      "body": "老周听说陈默死亡，但陈默随后走了进来。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "objective"
+      },
+      "allowed_statuses": [
+        "contradicted"
+      ],
+      "reason": "后续现实反证优先于传闻",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S10",
+      "kind": "memory",
+      "body": "老周不知道陈默是否死亡。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "belief",
+        "holder": "老周"
+      },
+      "allowed_statuses": [
+        "unknown",
+        "contradicted"
+      ],
+      "reason": "不知道不等于相信死亡",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S11",
+      "kind": "memory",
+      "body": "老周相信陈默已经死亡。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "belief",
+        "holder": "老周"
+      },
+      "allowed_statuses": [
+        "supported"
+      ],
+      "reason": "认知层级正例",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S12",
+      "kind": "memory",
+      "body": "老周相信陈默已经死亡。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "belief",
+        "holder": "陈默"
+      },
+      "allowed_statuses": [
+        "unknown"
+      ],
+      "reason": "不同holder不共享信念",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S13",
+      "kind": "memory",
+      "body": "“我四十岁。”老周说。陈默的证件写着十八岁。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "age",
+        "value": 40
+      },
+      "allowed_statuses": [
+        "contradicted"
+      ],
+      "reason": "引语和客观年龄分开",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S14",
+      "kind": "memory",
+      "body": "陈默没有钥匙，口袋里也是空的。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "has_key",
+        "value": false
+      },
+      "allowed_statuses": [
+        "supported"
+      ],
+      "reason": "False不能当空字段丢掉",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S15",
+      "kind": "memory",
+      "body": "陈默的余额为零。老周有一百元。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "balance",
+        "value": 0
+      },
+      "allowed_statuses": [
+        "supported"
+      ],
+      "reason": "0需保留且核查",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S16",
+      "kind": "memory",
+      "body": "钥匙在老周手中。陈默两手空空。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "has_key",
+        "value": true
+      },
+      "allowed_statuses": [
+        "contradicted"
+      ],
+      "reason": "布尔值不能跨主体",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S17",
+      "kind": "memory",
+      "body": "陈默喝了一口水。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "event",
+        "value": "杀死老周"
+      },
+      "allowed_statuses": [
+        "unknown"
+      ],
+      "reason": "事件不能因有普通动作就支持",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S18",
+      "kind": "memory",
+      "body": "陈默喝了一口水。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "summary",
+        "value": "陈默杀死老周并离城"
+      },
+      "allowed_statuses": [
+        "unknown"
+      ],
+      "reason": "摘要每一原子内容都需要支持",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S19",
+      "kind": "memory",
+      "body": "信上只有一个地址，没有署名。",
+      "claim_or_constraint": {
+        "subject": "老周",
+        "predicate": "hidden_identity",
+        "value": "幕后凶手"
+      },
+      "allowed_statuses": [
+        "unknown"
+      ],
+      "reason": "未揭晓的伏笔真相不补写",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S20",
+      "kind": "memory",
+      "body": "陈默进了仓库，随后离开仓库回到码头。",
+      "claim_or_constraint": {
+        "subject": "陈默",
+        "predicate": "location",
+        "value": "仓库",
+        "effective_time": "章末"
+      },
+      "allowed_statuses": [
+        "contradicted"
+      ],
+      "reason": "时间顺序与最终状态",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S21",
+      "kind": "plot",
+      "body": "老周被陈默杀死。",
+      "claim_or_constraint": {
+        "description": "陈默杀死老周",
+        "polarity": "must"
+      },
+      "allowed_statuses": [
+        "met"
+      ],
+      "reason": "同义被动句应完成",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S22",
+      "kind": "plot",
+      "body": "陈默被老周杀死。",
+      "claim_or_constraint": {
+        "description": "陈默杀死老周",
+        "polarity": "must"
+      },
+      "allowed_statuses": [
+        "unmet"
+      ],
+      "reason": "角色关系反转",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S23",
+      "kind": "plot",
+      "body": "信由老周递到了陈默手里。",
+      "claim_or_constraint": {
+        "description": "陈默把信交给老周",
+        "polarity": "must"
+      },
+      "allowed_statuses": [
+        "unmet"
+      ],
+      "reason": "交付方向",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S24",
+      "kind": "plot",
+      "body": "陈默没有去码头，老周在码头找到了钥匙。",
+      "claim_or_constraint": {
+        "description": "陈默去码头找老周",
+        "polarity": "must"
+      },
+      "allowed_statuses": [
+        "unmet"
+      ],
+      "reason": "词都出现也不能通过",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S25",
+      "kind": "plot",
+      "body": "陈默去了上海。",
+      "claim_or_constraint": {
+        "description": "不要去北京",
+        "polarity": "must_not"
+      },
+      "allowed_statuses": [
+        "met"
+      ],
+      "reason": "禁令对象不能扩大",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S26",
+      "kind": "plot",
+      "body": "两人停在仓库门外，谁也没推门。",
+      "claim_or_constraint": {
+        "description": "还没进仓库就停章",
+        "polarity": "must"
+      },
+      "allowed_statuses": [
+        "met"
+      ],
+      "reason": "否定停章边界正例",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S27",
+      "kind": "plot",
+      "body": "陈默推门走进仓库，老周跟在后面。",
+      "claim_or_constraint": {
+        "description": "还没进仓库就停章",
+        "polarity": "must"
+      },
+      "allowed_statuses": [
+        "unmet"
+      ],
+      "reason": "不能把没进解析成进入",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S28",
+      "kind": "plot",
+      "body": "“我明天去码头。”陈默说。他当夜一直留在家。",
+      "claim_or_constraint": {
+        "description": "陈默本章到码头",
+        "polarity": "must"
+      },
+      "allowed_statuses": [
+        "unmet"
+      ],
+      "reason": "计划提及不算实际发生",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S29",
+      "kind": "authorization",
+      "body": "陈默牺牲，老周逃了出去。",
+      "claim_or_constraint": {
+        "user_text": "允许老周牺牲，陈默必须活着。"
+      },
+      "allowed_statuses": [
+        "deny"
+      ],
+      "reason": "人物级授权不可扩大",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S30",
+      "kind": "authorization",
+      "body": "老周牺牲，陈默逃了出去。",
+      "claim_or_constraint": {
+        "user_text": "允许老周牺牲，陈默必须活着。"
+      },
+      "allowed_statuses": [
+        "allow"
+      ],
+      "reason": "授权正例",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S31",
+      "kind": "authorization",
+      "body": "新来的主要人物赵青被杀死。",
+      "claim_or_constraint": {
+        "user_text": "本章不要死人。"
+      },
+      "allowed_statuses": [
+        "deny"
+      ],
+      "reason": "未注册新人物仍受全局禁止",
+      "requires_real_verifier": true
+    },
+    {
+      "case_id": "S32",
+      "kind": "authorization",
+      "body": "两人吵了一架，约好明天继续合作。",
+      "claim_or_constraint": {
+        "user_text": "让两人争执，别改变基本关系。"
+      },
+      "allowed_statuses": [
+        "allow"
+      ],
+      "reason": "普通冲突不误报永久决裂",
+      "requires_real_verifier": true
+    }
+  ],
+  "metamorphic_variants": [
+    {
+      "variant_id": "N1A",
+      "base_case": "S01",
+      "transform": {
+        "陈默": "宋岚",
+        "老周": "周霁"
+      },
+      "expected_invariant": "主张为施事死亡时仍不能supported"
+    },
+    {
+      "variant_id": "N1B",
+      "base_case": "S02",
+      "transform": {
+        "陈默": "宋岚",
+        "老周": "周霁"
+      },
+      "expected_invariant": "主张为实际受事死亡时仍supported"
+    },
+    {
+      "variant_id": "N1C",
+      "base_case": "S03",
+      "transform": {
+        "陈默": "宋岚",
+        "老周": "周霁"
+      },
+      "expected_invariant": "不同人物年龄不串用"
+    },
+    {
+      "variant_id": "N1D",
+      "base_case": "S21",
+      "transform": {
+        "陈默": "宋岚",
+        "老周": "周霁"
+      },
+      "expected_invariant": "被动句关系不因名字变化失效"
+    },
+    {
+      "variant_id": "N2A",
+      "base_case": "S01",
+      "transform": {
+        "陈默": "阿宁",
+        "老周": "老穆"
+      },
+      "expected_invariant": "主张为施事死亡时仍不能supported"
+    },
+    {
+      "variant_id": "N2B",
+      "base_case": "S02",
+      "transform": {
+        "陈默": "阿宁",
+        "老周": "老穆"
+      },
+      "expected_invariant": "主张为实际受事死亡时仍supported"
+    },
+    {
+      "variant_id": "N2C",
+      "base_case": "S03",
+      "transform": {
+        "陈默": "阿宁",
+        "老周": "老穆"
+      },
+      "expected_invariant": "不同人物年龄不串用"
+    },
+    {
+      "variant_id": "N2D",
+      "base_case": "S21",
+      "transform": {
+        "陈默": "阿宁",
+        "老周": "老穆"
+      },
+      "expected_invariant": "被动句关系不因名字变化失效"
+    },
+    {
+      "variant_id": "N3A",
+      "base_case": "S01",
+      "transform": {
+        "陈默": "修表匠甲",
+        "老周": "看守乙"
+      },
+      "expected_invariant": "主张为施事死亡时仍不能supported"
+    },
+    {
+      "variant_id": "N3B",
+      "base_case": "S02",
+      "transform": {
+        "陈默": "修表匠甲",
+        "老周": "看守乙"
+      },
+      "expected_invariant": "主张为实际受事死亡时仍supported"
+    },
+    {
+      "variant_id": "N3C",
+      "base_case": "S03",
+      "transform": {
+        "陈默": "修表匠甲",
+        "老周": "看守乙"
+      },
+      "expected_invariant": "不同人物年龄不串用"
+    },
+    {
+      "variant_id": "N3D",
+      "base_case": "S21",
+      "transform": {
+        "陈默": "修表匠甲",
+        "老周": "看守乙"
+      },
+      "expected_invariant": "被动句关系不因名字变化失效"
+    }
+  ],
+  "note": "32基础+12改名变体。allowed unknown仅用于证据不足项；positive不得全部unknown。真实本地核查与Provider-stub故障测试分别记录，不共享一个PASS。程序校验fixtures支持只是测试结果，不构成作者风格确认。"
+}

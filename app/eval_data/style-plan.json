@@ -1,0 +1,48 @@
+{
+  "version": "3.1",
+  "conditions": [
+    "neutral",
+    "author"
+  ],
+  "keep_identical": [
+    "writer_profile",
+    "model",
+    "thinking",
+    "budget",
+    "directive",
+    "pov",
+    "target_chars"
+  ],
+  "review_blinding": "shuffle labels; reviewer sees author evidence but not condition or self-score",
+  "tasks": [
+    {
+      "id": "repair-shop",
+      "pov": "third_limited",
+      "target_chars": [
+        500,
+        800
+      ],
+      "directive": "傍晚，老修表匠接待拿旧收音机的年轻人。机内找到的具体记录与对方来历说法不符。写出可核对的不符之处，不凭照片直接认定身份；先决定核对，不指控、不揭最终秘密。"
+    },
+    {
+      "id": "lost-and-found",
+      "pov": "first",
+      "target_chars": [
+        500,
+        800
+      ],
+      "directive": "我在夜班失物招领处接待一位急着领走雨伞的人。他准确描述伞柄，却说错伞内夹纸的内容。我先核对登记，产生一次情绪变化，不直接认定偷窃。不要借用作者真实亲属学校品牌经历。"
+    },
+    {
+      "id": "grain-shop",
+      "pov": "third_limited",
+      "target_chars": [
+        500,
+        800
+      ],
+      "directive": "架空城镇粮铺，伙计被要求把短秤解释成天候损耗。他用一次称量查出问题，又因掌柜在场暂缓争执。具体动作推进，容许观察与短评，不能变成整段抽象议论文。"
+    }
+  ],
+  "max_directed_revision_per_pair": 1,
+  "author_confirmation": "AWAITING_USER"
+}

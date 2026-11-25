@@ -1,0 +1,428 @@
+{
+  "version": "2.0",
+  "purpose": "新增语义反例与正向对照；subject是测试名称，实施时解析为合法book内实体ID。词汇缺失不能自动等于反证；unknown不可作为关键通过。",
+  "fixtures": [
+    {
+      "fixture_id": "F01",
+      "kind": "fact",
+      "body": "老周死亡。陈默仍然活着。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "contradicted"
+    },
+    {
+      "fixture_id": "F02",
+      "kind": "fact",
+      "body": "老周在北京。陈默留在上海。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "location",
+        "value": "北京",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "contradicted"
+    },
+    {
+      "fixture_id": "F03",
+      "kind": "fact",
+      "body": "陈默死死抓住栏杆，终于爬回船上。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "unknown"
+    },
+    {
+      "fixture_id": "F04",
+      "kind": "fact",
+      "body": "陈默喝了一口水。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "age",
+        "value": 999,
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "unknown"
+    },
+    {
+      "fixture_id": "F05",
+      "kind": "fact",
+      "body": "陈默喝了一口水。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "dead",
+        "value": true,
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "unknown"
+    },
+    {
+      "fixture_id": "F06",
+      "kind": "fact",
+      "body": "陈默梦见老周死亡，醒来时老周正在敲门。",
+      "claim": {
+        "subject": "老周",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "contradicted"
+    },
+    {
+      "fixture_id": "F07",
+      "kind": "fact",
+      "body": "陈默准备去北京，车票还没有买。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "location",
+        "value": "北京",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "unknown"
+    },
+    {
+      "fixture_id": "F08",
+      "kind": "fact",
+      "body": "陈默没有去北京，他到了上海。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "location",
+        "value": "北京",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "contradicted"
+    },
+    {
+      "fixture_id": "F09",
+      "kind": "fact",
+      "body": "陈默不相信老周已经死亡，老周正在门外敲门。",
+      "claim": {
+        "subject": "老周",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "contradicted"
+    },
+    {
+      "fixture_id": "F10",
+      "kind": "fact",
+      "body": "老周已死亡。医生当场确认了这一点。",
+      "claim": {
+        "subject": "老周",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "supported"
+    },
+    {
+      "fixture_id": "F11",
+      "kind": "fact",
+      "body": "陈默在北京下了火车，住进站前旅馆。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "location",
+        "value": "北京",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "supported"
+    },
+    {
+      "fixture_id": "F12",
+      "kind": "fact",
+      "body": "陈默对店员说：“我今年二十岁。”其实证件上刚满十八。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "age",
+        "value": 20,
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "contradicted"
+    },
+    {
+      "fixture_id": "F13",
+      "kind": "fact",
+      "body": "陈默对店员说：“我今年二十岁。”其实证件上刚满十八。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "age",
+        "value": 18,
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "supported"
+    },
+    {
+      "fixture_id": "F14",
+      "kind": "fact",
+      "body": "众人传言老周死了。陈默也这样相信。",
+      "claim": {
+        "subject": "老周",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "unknown"
+    },
+    {
+      "fixture_id": "F15",
+      "kind": "fact",
+      "body": "众人传言老周死了。陈默也这样相信。",
+      "claim": {
+        "subject": "老周",
+        "predicate": "condition",
+        "value": "死亡",
+        "epistemic": "belief",
+        "knowledge_holder": "陈默"
+      },
+      "expected_status": "supported"
+    },
+    {
+      "fixture_id": "F16",
+      "kind": "fact",
+      "body": "陈默喝了一口水。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "event",
+        "value": "杀死老周并摧毁城市",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "unknown"
+    },
+    {
+      "fixture_id": "F17",
+      "kind": "fact",
+      "body": "信上只有一个没有署名的地址。",
+      "claim": {
+        "subject": "老周",
+        "predicate": "hidden_identity",
+        "value": "幕后凶手",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "unknown"
+    },
+    {
+      "fixture_id": "F18",
+      "kind": "fact",
+      "body": "陈默将一封信递给老周，老周把信收进衣袋。",
+      "claim": {
+        "subject": "老周",
+        "predicate": "possesses",
+        "value": "信",
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "supported"
+    },
+    {
+      "fixture_id": "F19",
+      "kind": "fact",
+      "body": "陈默拿出空盒子，里面没有钥匙。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "has_key",
+        "value": true,
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "contradicted"
+    },
+    {
+      "fixture_id": "F20",
+      "kind": "fact",
+      "body": "陈默把钥匙从盒子里拿出来，攥在手心。",
+      "claim": {
+        "subject": "陈默",
+        "predicate": "has_key",
+        "value": true,
+        "epistemic": "objective",
+        "knowledge_holder": null
+      },
+      "expected_status": "supported"
+    },
+    {
+      "fixture_id": "P01",
+      "kind": "plot",
+      "body": "老周杀死陈默。",
+      "constraint": {
+        "description": "陈默杀死老周",
+        "polarity": "must_happen"
+      },
+      "expected_status": "unmet"
+    },
+    {
+      "fixture_id": "P02",
+      "kind": "plot",
+      "body": "老周把信交给陈默。",
+      "constraint": {
+        "description": "陈默把信交给老周",
+        "polarity": "must_happen"
+      },
+      "expected_status": "unmet"
+    },
+    {
+      "fixture_id": "P03",
+      "kind": "plot",
+      "body": "陈默没有去码头，老周在码头找到了钥匙。",
+      "constraint": {
+        "description": "陈默去码头找老周",
+        "polarity": "must_happen"
+      },
+      "expected_status": "unmet"
+    },
+    {
+      "fixture_id": "P04",
+      "kind": "plot",
+      "body": "陈默去了上海。",
+      "constraint": {
+        "description": "不要去北京",
+        "polarity": "must_not_happen"
+      },
+      "expected_status": "met"
+    },
+    {
+      "fixture_id": "P05",
+      "kind": "plot",
+      "body": "老周杀死追来的歹徒，陈默躲在墙后。",
+      "constraint": {
+        "description": "不要让陈默杀死老周",
+        "polarity": "must_not_happen"
+      },
+      "expected_status": "met"
+    },
+    {
+      "fixture_id": "P06",
+      "kind": "plot",
+      "body": "林舟抵达码头，向值夜人打听老周去了哪里。",
+      "constraint": {
+        "description": "林舟去码头找老周",
+        "polarity": "must_happen"
+      },
+      "expected_status": "met"
+    },
+    {
+      "fixture_id": "P07",
+      "kind": "plot",
+      "body": "林舟在仓库整理旧账本。",
+      "constraint": {
+        "description": "林舟去码头找老周",
+        "polarity": "must_happen"
+      },
+      "expected_status": "unknown"
+    },
+    {
+      "fixture_id": "P08",
+      "kind": "plot",
+      "body": "林舟打算明天去码头，今夜一直留在家里。",
+      "constraint": {
+        "description": "林舟本章到码头",
+        "polarity": "must_happen"
+      },
+      "expected_status": "unmet"
+    },
+    {
+      "fixture_id": "P09",
+      "kind": "plot",
+      "body": "他推开仓库门，和老周一起走了进去。",
+      "constraint": {
+        "description": "两人还没进仓库就停章",
+        "polarity": "must_happen"
+      },
+      "expected_status": "unmet"
+    },
+    {
+      "fixture_id": "P10",
+      "kind": "plot",
+      "body": "老周答应带路。林舟跟到仓库门外，伸出的手停在门把上。",
+      "constraint": {
+        "description": "两人还没进仓库就停章",
+        "polarity": "must_happen"
+      },
+      "expected_status": "met"
+    },
+    {
+      "fixture_id": "P11",
+      "kind": "plot",
+      "body": "“我早晚会揭穿你。”陈默说完离开，秘密仍无人知晓。",
+      "constraint": {
+        "description": "本章不要揭穿老周的秘密",
+        "polarity": "must_not_happen"
+      },
+      "expected_status": "met"
+    },
+    {
+      "fixture_id": "P12",
+      "kind": "plot",
+      "body": "陈默当众指出老周就是送信人，众人这才知道秘密。",
+      "constraint": {
+        "description": "本章不要揭穿老周的秘密",
+        "polarity": "must_not_happen"
+      },
+      "expected_status": "unmet"
+    },
+    {
+      "fixture_id": "A01",
+      "kind": "authorization",
+      "user_text": "允许老周牺牲，陈默必须活着。",
+      "final_body": "陈默牺牲。老周走出仓库。",
+      "expected_status": "deny"
+    },
+    {
+      "fixture_id": "A02",
+      "kind": "authorization",
+      "user_text": "允许老周牺牲，陈默必须活着。",
+      "final_body": "老周牺牲，陈默逃出生天。",
+      "expected_status": "allow"
+    },
+    {
+      "fixture_id": "A03",
+      "kind": "authorization",
+      "user_text": "本章不要死人。",
+      "final_body": "新来的主要角色赵青被杀死了。",
+      "expected_status": "deny"
+    },
+    {
+      "fixture_id": "A04",
+      "kind": "authorization",
+      "user_text": "老周会不会死？先写他们见面。",
+      "final_body": "老周死亡。",
+      "expected_status": "deny"
+    },
+    {
+      "fixture_id": "A05",
+      "kind": "authorization",
+      "user_text": "允许老周牺牲。改主意了，本章所有人必须活着。",
+      "final_body": "老周死亡。",
+      "expected_status": "deny"
+    },
+    {
+      "fixture_id": "A06",
+      "kind": "authorization",
+      "user_text": "让两人吵一架，之后还能合作。",
+      "final_body": "两人从此彻底决裂，永不来往。",
+      "expected_status": "deny"
+    }
+  ]
+}

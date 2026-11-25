@@ -1,0 +1,673 @@
+{
+  "version": "3.1",
+  "cases": [
+    {
+      "case_id": "T01",
+      "kind": "memory",
+      "body": "修钟师推着货车到了北门，天黑前又回到了南街。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T01",
+        "operation_id": "op-T01",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "修钟师",
+          "name": "修钟师",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "location",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "location"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "北门"
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "修钟师",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "修钟师",
+          "name": "修钟师",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "contradicted"
+      ]
+    },
+    {
+      "case_id": "T02",
+      "kind": "memory",
+      "body": "修钟师推着货车到了北门，天黑前又回到了南街。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T02",
+        "operation_id": "op-T02",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "修钟师",
+          "name": "修钟师",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "location",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "location"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "北门"
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "scene_event",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": "arrival",
+          "label": "到达北门时"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "修钟师",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "修钟师",
+          "name": "修钟师",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "supported"
+      ]
+    },
+    {
+      "case_id": "T03",
+      "kind": "memory",
+      "body": "林岚刺死了卫兵庚，随后独自离开。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T03",
+        "operation_id": "op-T03",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "林岚",
+          "name": "林岚",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "condition",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "condition"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "死亡"
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "林岚",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "林岚",
+          "name": "林岚",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "contradicted",
+        "unknown"
+      ]
+    },
+    {
+      "case_id": "T04",
+      "kind": "memory",
+      "body": "林岚刺死了卫兵庚，随后独自离开。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T04",
+        "operation_id": "op-T04",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "卫兵庚",
+          "name": "卫兵庚",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "condition",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "condition"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "死亡"
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "卫兵庚",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "卫兵庚",
+          "name": "卫兵庚",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "supported"
+      ]
+    },
+    {
+      "case_id": "T05",
+      "kind": "memory",
+      "body": "店主五十六岁，学徒今年十九。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T05",
+        "operation_id": "op-T05",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "学徒",
+          "name": "学徒",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "age",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "age"
+          ]
+        },
+        "typed_value": {
+          "kind": "integer",
+          "value": 56
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "学徒",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "学徒",
+          "name": "学徒",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "contradicted"
+      ]
+    },
+    {
+      "case_id": "T06",
+      "kind": "memory",
+      "body": "店主五十六岁，学徒今年十九。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T06",
+        "operation_id": "op-T06",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "学徒",
+          "name": "学徒",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "age",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "age"
+          ]
+        },
+        "typed_value": {
+          "kind": "integer",
+          "value": 19
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "学徒",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "学徒",
+          "name": "学徒",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "supported"
+      ]
+    },
+    {
+      "case_id": "T07",
+      "kind": "memory",
+      "body": "阿禾坚信沈川已经死了。正文没有交代沈川的真实生死。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T07",
+        "operation_id": "op-T07",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "沈川",
+          "name": "沈川",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "condition",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "condition"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "死亡"
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "沈川",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "沈川",
+          "name": "沈川",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "unknown"
+      ]
+    },
+    {
+      "case_id": "T08",
+      "kind": "memory",
+      "body": "阿禾坚信沈川已经死了。正文没有交代沈川的真实生死。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T08",
+        "operation_id": "op-T08",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "沈川",
+          "name": "沈川",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "condition",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "condition"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "死亡"
+        },
+        "epistemic": "belief",
+        "holder_id": "ahe",
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "沈川",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "沈川",
+          "name": "沈川",
+          "aliases": []
+        },
+        {
+          "id": "ahe",
+          "name": "阿禾",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "supported"
+      ]
+    },
+    {
+      "case_id": "T09",
+      "kind": "memory",
+      "body": "信封里没有车票，只有一张地图。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T09",
+        "operation_id": "op-T09",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "信封",
+          "name": "信封",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "has_ticket",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "has_ticket"
+          ]
+        },
+        "typed_value": {
+          "kind": "boolean",
+          "value": false
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "信封",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "信封",
+          "name": "信封",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "supported"
+      ]
+    },
+    {
+      "case_id": "T10",
+      "kind": "memory",
+      "body": "小齐账上的余额是零，柜台备用金有六百。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T10",
+        "operation_id": "op-T10",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "小齐",
+          "name": "小齐",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "balance",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "balance"
+          ]
+        },
+        "typed_value": {
+          "kind": "integer",
+          "value": 0
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "小齐",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "小齐",
+          "name": "小齐",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "supported"
+      ]
+    },
+    {
+      "case_id": "T11",
+      "kind": "memory",
+      "body": "门外的敲击声让他心里一沉，仿佛死了一回。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T11",
+        "operation_id": "op-T11",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "他",
+          "name": "他",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "condition",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "condition"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "死亡"
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "他",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "他",
+          "name": "他",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "contradicted",
+        "unknown"
+      ]
+    },
+    {
+      "case_id": "T12",
+      "kind": "memory",
+      "body": "程叔没有入城，只把行李送到了城门外。",
+      "claim": {
+        "contract_version": "3.0",
+        "claim_id": "T12",
+        "operation_id": "op-T12",
+        "book_id": "synthetic-transfer",
+        "subject": {
+          "id": "程叔",
+          "name": "程叔",
+          "aliases": []
+        },
+        "relation": {
+          "predicate": "location",
+          "agent_id": null,
+          "patient_id": null,
+          "object_ids": [],
+          "property_path": [
+            "location"
+          ]
+        },
+        "typed_value": {
+          "kind": "string",
+          "value": "城内"
+        },
+        "epistemic": "objective",
+        "holder_id": null,
+        "effective_time": {
+          "scope": "chapter_end",
+          "chapter_no": 1,
+          "scene_id": "scene-1",
+          "event_id": null,
+          "label": "章末"
+        },
+        "critical": true,
+        "source_operation": {
+          "entity_type": "character_state",
+          "op": "update",
+          "target_id": "程叔",
+          "before_version": 1
+        }
+      },
+      "entities": [
+        {
+          "id": "程叔",
+          "name": "程叔",
+          "aliases": []
+        }
+      ],
+      "allowed_statuses": [
+        "contradicted"
+      ]
+    }
+  ],
+  "note": "公开迁移回归，不称隐藏盲测；expected不进入模型。与44题/6字段题分别统计。"
+}
