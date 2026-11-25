@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>祺祥钱上流年 · wagent</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --line: #e7e9ee; --text: #1c1f24;
+    --muted: #6b7280; --accent: #2f6feb; --accent-soft: #eaf1ff; --warn: #b45309; --radius: 12px;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font: 14px/1.7 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    color: var(--text); background: var(--bg); display: flex; overflow: hidden;
+  }
+  button { font: inherit; cursor: pointer; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #d7dae1; border-radius: 6px; border: 3px solid transparent; background-clip: content-box; }
+
+  aside {
+    width: 232px; flex: none; height: 100%; background: var(--panel);
+    border-right: 1px solid var(--line); display: flex; flex-direction: column;
+  }
+  .brand { padding: 16px 16px 10px; font-weight: 600; font-size: 15px; }
+  .brand small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .new-chat {
+    margin: 0 12px 10px; padding: 8px 12px; border: 1px solid var(--line); background: #fff;
+    border-radius: 10px; text-align: left; color: var(--text);
+  }
+  .new-chat:hover { background: var(--accent-soft); border-color: #cfe0ff; }
+  .hist-label { margin: 8px 16px 4px; font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+  .hist-list { flex: 1; overflow-y: auto; padding: 4px 8px 16px; }
+  .hist {
+    padding: 8px 10px; border-radius: 9px; cursor: pointer; display: flex; gap: 6px; align-items: center;
+  }
+  .hist:hover { background: #f2f4f8; }
+  .hist.on { background: var(--accent-soft); }
+  .hist b {
+    flex: 1; min-width: 0; font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hist .x { color: var(--muted); font-size: 12px; opacity: 0; border: none; background: none; padding: 0 2px; }
+  .hist:hover .x { opacity: 1; }
+  .hist-empty { color: var(--muted); font-size: 12px; padding: 10px; }
+
+  .shell { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+
+  header {
+    flex: none; height: 52px; border-bottom: 1px solid var(--line); background: #fff;
+    display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  }
+  .tabs { display: flex; gap: 4px; background: #eef0f4; padding: 3px; border-radius: 10px; }
+  .tabs button { border: none; background: none; padding: 5px 14px; border-radius: 8px; color: var(--muted); }
+  .tabs button.on { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .grow { flex: 1; }
+  .pill { font-size: 12px; color: var(--muted); background: #f2f4f8; border-radius: 20px; padding: 4px 10px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #16a34a; margin-right: 6px; }
+  .dot.off { background: #dc2626; }
+
+  .view { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  .view.on { display: flex; }
+
+  /* 问答 */
+  .stream { flex: 1; overflow-y: auto; padding: 26px 0 10px; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 0 22px; }
+  .hero { text-align: center; padding: 70px 0 26px; }
+  .hero h1 { font-size: 26px; margin: 0; font-weight: 600; }
+  .msg { margin-bottom: 22px; }
+  .msg .who { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .bubble { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .msg.me .bubble { background: var(--accent-soft); border-color: #d9e6ff; }
+  .status { color: var(--muted); font-size: 12.5px; font-family: Consolas, "Sarasa Mono SC", monospace; }
+  .status.run::after { content: "▍"; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .trace { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
+  .trace .th { margin: 0 0 8px; }
+  .trace .th summary {
+    list-style: none; cursor: pointer; color: var(--muted); font-size: 12.5px;
+    display: flex; align-items: center; gap: 6px; user-select: none;
+  }
+  .trace .th summary::-webkit-details-marker { display: none; }
+  .trace .th summary::before {
+    content: "▸"; font-size: 10px; color: var(--muted); transition: transform .12s;
+  }
+  .trace .th[open] summary::before { transform: rotate(90deg); }
+  .trace .th .tbody {
+    margin: 6px 0 0 14px; padding: 8px 10px; border-left: 2px solid #e5e7eb;
+    color: #475569; font-size: 12.5px; line-height: 1.7; white-space: pre-wrap;
+    max-height: 220px; overflow: auto;
+  }
+  .trace .ex-hd { color: var(--muted); font-size: 12.5px; margin: 8px 0 4px; }
+  .trace .ex-hd.run::after { content: "…"; animation: blink 1s steps(2) infinite; }
+  .trace ul { list-style: none; margin: 0; padding: 0 0 0 2px; }
+  .trace li {
+    font-size: 12.5px; color: #334155; padding: 3px 0 3px 16px; position: relative;
+    font-family: Consolas, "Sarasa Mono SC", monospace; line-height: 1.5;
+  }
+  .trace li::before {
+    content: ""; position: absolute; left: 2px; top: 9px;
+    width: 6px; height: 6px; border-radius: 50%; background: #94a3b8;
+  }
+  .trace li.run { color: var(--muted); }
+  .trace li.run::before { background: var(--accent); animation: blink 1s steps(2) infinite; }
+  .trace li .d { color: var(--muted); }
+  .err { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+  .sources { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .sources details summary { cursor: pointer; }
+  footer { flex: none; padding: 0 0 14px; position: relative; }
+  .composer { max-width: 780px; margin: 0 auto; padding: 0 22px; }
+  .composer-full { transition: opacity .15s, transform .15s; }
+  .box {
+    border: 1px solid var(--line); background: #fff; border-radius: 14px;
+    padding: 8px 10px 8px 12px; box-shadow: 0 2px 10px rgba(15,23,42,.04);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .box.focus { border-color: #b9d0ff; }
+  .box-main { display: flex; align-items: flex-end; gap: 8px; }
+  .box textarea {
+    flex: 1; width: auto; border: none; outline: none; resize: none; font: inherit;
+    color: var(--text); max-height: 160px; min-height: 22px; line-height: 1.45;
+    background: none; padding: 6px 0; field-sizing: content;
+  }
+  .box .row { display: flex; align-items: center; gap: 6px; margin: 0; flex: none; padding-bottom: 2px; }
+  .attach { display: none; flex-wrap: wrap; gap: 6px; }
+  .attach.on { display: flex; }
+  .attach .a {
+    display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+    background: #f1f5f9; border: 1px solid var(--line); border-radius: 8px;
+    padding: 4px 8px; font-size: 12px; color: #334155;
+  }
+  .attach .a b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+  .attach .a span { color: var(--muted); flex: none; }
+  .attach .a button {
+    border: none; background: none; color: var(--muted); cursor: pointer; padding: 0 2px; font-size: 14px; line-height: 1;
+  }
+  .attach .a button:hover { color: #b91c1c; }
+  .attach-btn {
+    border: none; background: transparent; color: var(--muted); width: 28px; height: 28px; padding: 0;
+    border-radius: 8px; flex: none; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .attach-btn:hover { background: #f2f4f8; color: var(--text); }
+  .attach-btn:disabled { opacity: .45; cursor: wait; }
+  .chip { font-size: 12px; background: var(--accent-soft); color: #1d4ed8; border-radius: 20px; padding: 3px 9px; }
+  .send { border: none; background: var(--accent); color: #fff; border-radius: 10px; width: 32px; height: 32px; font-size: 15px; flex: none; }
+  .send:disabled { background: #c7d2e4; }
+  .fold {
+    border: none; background: transparent; color: var(--muted); width: 28px; height: 28px; padding: 0;
+    border-radius: 8px; font-size: 14px; line-height: 1; flex: none; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .fold svg { display: block; }
+  .fold:hover { background: #f2f4f8; color: var(--text); }
+  .tip { max-width: 780px; margin: 6px auto 0; padding: 0 22px; font-size: 11.5px; color: var(--muted); }
+  .tip.warn { color: var(--warn); }
+  /* 收起态：底部一条细栏 */
+  .composer-mini {
+    display: none; align-items: center; gap: 10px; cursor: pointer;
+    border: 1px solid var(--line); background: #fff; border-radius: 999px;
+    padding: 8px 14px; box-shadow: 0 2px 10px rgba(15,23,42,.04);
+    color: var(--muted); font-size: 13px; user-select: none;
+  }
+  .composer-mini:hover { border-color: #b9d0ff; color: var(--text); }
+  .composer-mini b { font-weight: 500; color: var(--text); }
+  .slash {
+    position: absolute; left: 22px; right: 22px; bottom: 100%; margin-bottom: 6px;
+    max-width: 736px; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(15,23,42,.10); overflow: hidden; display: none; z-index: 10;
+  }
+  .slash.on { display: block; }
+  .slash .hd { font-size: 11.5px; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .slash .it { padding: 8px 12px; cursor: pointer; font-size: 13px; }
+  .slash .it:hover, .slash .it.sel { background: var(--accent-soft); }
+  .slash .it b { font-weight: 500; }
+  .slash .it span { color: var(--muted); font-size: 11.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* 内化内容 */
+  .inside { margin-top: 18px; }
+  .inside h3 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+  .inside h3 span { color: var(--muted); font-weight: 400; }
+  .icard { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 10px 12px; margin-bottom: 8px; }
+  .icard .meta { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+  .icard .body { font-size: 13px; line-height: 1.75; white-space: pre-wrap; max-height: 84px; overflow: hidden; cursor: pointer; }
+  .icard.open .body { max-height: none; }
+  .icard .more { font-size: 11.5px; color: var(--accent); cursor: pointer; margin-top: 4px; }
+
+  /* 规则卡片（TRAE 式） */
+  .rcard { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .rcard .hd { display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
+  .rcard .hd .t b { display: block; font-size: 14px; font-weight: 600; }
+  .rcard .hd .t span { color: var(--muted); font-size: 12px; }
+  .rcard .hd .grow { flex: 1; }
+  .rcard .hd button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 12.5px; color: var(--accent); }
+  .rcard .hd button:hover { background: var(--accent-soft); }
+  .rrow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); position: relative; }
+  .rrow .ico {
+    flex: none; width: 26px; height: 26px; border-radius: 7px; background: #ede9fe; color: #6d28d9;
+    display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .rrow .tx { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rrow .gear { border: none; background: none; color: var(--muted); font-size: 15px; padding: 2px 6px; border-radius: 7px; cursor: pointer; }
+  .rrow .gear:hover { background: #f2f4f8; color: var(--text); }
+  .rmenu {
+    position: absolute; right: 12px; top: 40px; background: #fff; border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.12); overflow: hidden; z-index: 12; min-width: 120px;
+  }
+  .rmenu div { padding: 9px 14px; font-size: 13px; cursor: pointer; }
+  .rmenu div:hover { background: #f2f4f8; }
+  .rmenu div.del { color: #dc2626; }
+  .rempty { padding: 16px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); }
+  footer.collapsed { padding-bottom: 12px; }
+  footer.collapsed .composer-full { display: none; }
+  footer.collapsed .composer-mini { display: flex; }
+  footer.collapsed .tip { display: none; }
+
+  /* 库 / 技能 面板 */
+  .panel { flex: 1; min-height: 0; display: flex; max-width: 1100px; width: 100%; margin: 0 auto; padding: 16px 18px; gap: 14px; }
+  .panel-side { width: 280px; flex: none; background: #fff; border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; min-height: 0; }
+  .panel-main { flex: 1; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; min-height: 0; padding: 16px 18px; overflow: auto; }
+  .panel-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .panel-bar h3 { margin: 0; font-size: 13px; font-weight: 600; }
+  .panel-bar button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 10px; font-size: 12px; color: var(--accent); }
+  .panel-bar button:hover { background: var(--accent-soft); }
+  .panel-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .item { padding: 8px 10px; border-radius: 9px; cursor: pointer; display: flex; gap: 8px; align-items: flex-start; }
+  .item:hover { background: #f2f4f8; }
+  .item.on { background: var(--accent-soft); }
+  .item .t { flex: 1; min-width: 0; }
+  .item .t b { display: block; font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .t span { color: var(--muted); font-size: 11.5px; }
+  .item .x { color: var(--muted); font-size: 12px; opacity: 0; }
+  .item:hover .x { opacity: 1; }
+  .empty { color: var(--muted); font-size: 12.5px; padding: 14px 10px; }
+  .panel-main h2 { margin: 0 0 4px; font-size: 18px; }
+  .panel-main .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+  .panel-main label { display: block; font-size: 12.5px; color: var(--muted); margin: 12px 0 4px; }
+  .panel-main input[type=text], .panel-main textarea, .panel-main select {
+    width: 100%; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; outline: none;
+  }
+  .panel-main textarea.code { font: 13px/1.7 Consolas, "Microsoft YaHei", monospace; min-height: 280px; resize: vertical; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .acts button { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 7px 14px; }
+  .acts button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .srcs { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .srcs .r { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 12.5px; border-top: 1px solid var(--line); }
+  .srcs .r:first-child { border-top: none; }
+  .srcs .r b { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .srcs .r .w { color: var(--accent); width: 46px; text-align: right; }
+  .srcs .r label { margin: 0; display: flex; align-items: center; gap: 4px; color: var(--muted); }
+  .srcs .r input[type=checkbox] { width: auto; }
+  .srcs .r button { border: none; background: none; color: var(--muted); padding: 0 2px; }
+  .log { margin-top: 12px; background: #f6f8fa; border-radius: 9px; padding: 10px; font-family: Consolas, monospace; font-size: 12px; color: #374151; max-height: 160px; overflow-y: auto; white-space: pre-wrap; display: none; }
+  .log.ok { display: block; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+  .log.err { display: block; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: #111827; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.bad { background: #b91c1c; }
+  .acts button.saved { background: #059669 !important; border-color: #059669 !important; }
+  .body h1, .body h2, .body h3 { line-height: 1.4; margin: 14px 0 6px; }
+  .body p { margin: 8px 0; }
+  .body ul, .body ol { margin: 8px 0; padding-left: 22px; }
+
+  .mask { position: fixed; inset: 0; background: rgba(15,23,42,.35); display: none; align-items: center; justify-content: center; z-index: 20; }
+  .mask.on { display: flex; }
+  .modal { background: #fff; border-radius: 14px; width: 520px; max-width: 92vw; max-height: 84vh; overflow: auto; padding: 20px; }
+  .modal h2 { margin: 0 0 4px; font-size: 16px; }
+  .modal p.sub { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+  .modal label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; }
+  .modal input[type=text], .modal textarea, .modal select {
+    width: 100%; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; outline: none;
+  }
+  .modal .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .modal .acts button { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 7px 14px; }
+  .modal .acts button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pill select {
+    border: none; background: transparent; font: inherit; color: var(--text);
+    font-size: 12px; outline: none; max-width: 140px;
+  }
+  .const-box {
+    white-space: pre-wrap; font-size: 13px; line-height: 1.75; max-height: 70vh; overflow: auto;
+    border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #fff;
+  }
+  .drop { position: fixed; inset: 0; background: rgba(47,111,235,.08); border: 3px dashed var(--accent); display: none; align-items: center; justify-content: center; font-size: 18px; color: var(--accent); z-index: 30; }
+  .drop.on { display: flex; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">祺祥钱上流年 <small>wagent</small></div>
+  <button class="new-chat" onclick="newChat()">＋ 新建任务</button>
+  <div class="hist-label">历史对话</div>
+  <div class="hist-list" id="history"></div>
+</aside>
+
+<div class="shell">
+<header>
+  <div class="tabs">
+    <button data-tab="ask" class="on" onclick="setTab('ask')">架构/校对</button>
+    <button data-tab="write" onclick="setTab('write')">写作</button>
+    <button data-tab="fact" onclick="setTab('fact')">史实库</button>
+    <button data-tab="style" onclick="setTab('style')">文风库</button>
+    <button data-tab="skill" onclick="setTab('skill')">宪法/技能</button>
+  </div>
+  <div class="grow"></div>
+  <div class="pill" id="volPill" title="当前卷卡">
+    卷 <select id="volSelect" onchange="onVolumeChange()"><option value="">未选</option></select>
+  </div>
+  <div class="pill" id="constPill" style="cursor:pointer" title="查看宪法">宪法 …</div>
+  <div class="pill" id="skillPill" style="cursor:pointer" title="技能按需 · 宪法常驻"></div>
+  <div class="pill" id="modelPill"></div>
+</header>
+
+<!-- 问答 = 架构+校对 -->
+<section class="view on" id="view-ask">
+  <div class="stream" id="stream"><div class="wrap" id="list"></div></div>
+  <footer id="askFooter">
+    <div class="composer" style="position:relative">
+      <div class="slash" id="askSlash"></div>
+      <div class="composer-full">
+        <div class="box" id="box">
+          <div class="attach" id="askAttach"></div>
+          <div class="box-main">
+            <textarea id="input" rows="1" placeholder="讨论架构/卷卡/人物/伏笔，或贴稿校对… 输入 / 选技能"></textarea>
+            <div class="row">
+              <span id="bookChip" class="chip" style="display:none"></span>
+              <button type="button" class="attach-btn" title="上传文本并解析" onclick="pickAttach('ask')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <button type="button" class="fold" title="收起输入框" onclick="setComposerCollapsed(true)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+              <button class="send" id="send" onclick="run()">↑</button>
+            </div>
+          </div>
+        </div>
+        <div class="tip" id="tip">宪法常驻 · 卷卡按所选注入 · 工具可读 01/02/03/06/07 · 史实仅核验</div>
+      </div>
+      <div class="composer-mini" onclick="setComposerCollapsed(false)" title="展开输入框">
+        <span>⌃</span><b>继续输入</b><span>· 点击展开</span>
+      </div>
+    </div>
+  </footer>
+</section>
+
+<!-- 写作 -->
+<section class="view" id="view-write">
+  <div class="stream" id="writeStream"><div class="wrap" id="writeList"></div></div>
+  <footer id="writeFooter">
+    <div class="composer" style="position:relative">
+      <div class="slash" id="writeSlash"></div>
+      <div class="composer-full">
+        <div class="box" id="writeBox">
+          <div class="attach" id="writeAttach"></div>
+          <div class="box-main">
+            <textarea id="writeInput" rows="1" placeholder="写哪一章？卷/场景/字数…（成稿默认存入 05-正文）"></textarea>
+            <div class="row">
+              <span id="writeBookChip" class="chip" style="display:none"></span>
+              <button type="button" class="attach-btn" title="上传文本并解析" onclick="pickAttach('write')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <button type="button" class="fold" title="收起输入框" onclick="setComposerCollapsed(true)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+              <button class="send" id="writeSend" onclick="runWrite()">↑</button>
+            </div>
+          </div>
+        </div>
+        <div class="tip" id="writeTip">宪法+卷卡约束 · 文风学 08 · 史实核验 04 · 成稿落 05-正文</div>
+      </div>
+      <div class="composer-mini" onclick="setComposerCollapsed(false)" title="展开输入框">
+        <span>⌃</span><b>继续写作</b><span>· 点击展开</span>
+      </div>
+    </div>
+  </footer>
+</section>
+
+<!-- 史实库 -->
+<section class="view" id="view-fact">
+  <div class="panel">
+    <div class="panel-side">
+      <div class="panel-bar"><h3>史实库</h3><div class="grow"></div>
+        <button onclick="syncFromProject('fact')">从 04 同步</button>
+        <button onclick="openAdd('fact')">＋ 导入</button></div>
+      <div class="panel-list" id="books"></div>
+    </div>
+    <div class="panel-main" id="factMain"><div class="empty">默认从工程「04-史料与核验」同步 PDF 作核验库。点「从 04 同步」一键入库（不改动源文件）。</div></div>
+  </div>
+</section>
+
+<!-- 文风库 -->
+<section class="view" id="view-style">
+  <div class="panel">
+    <div class="panel-side">
+      <div class="panel-bar">
+        <h3>文风库</h3><div class="grow"></div>
+        <button onclick="syncFromProject('style')">从 08 同步</button>
+        <button onclick="openAdd('style')">＋ 导入</button>
+      </div>
+      <div class="panel-list" id="styleBooks"></div>
+    </div>
+    <div class="panel-main" id="styleMain"><div class="empty">默认从工程「08-我的文章」同步 docx。写作时 RAG 模仿文风；问答不用这里。</div></div>
+  </div>
+</section>
+
+<!-- 技能 -->
+<section class="view" id="view-skill">
+  <div class="panel">
+    <div class="panel-side">
+      <div class="panel-bar">
+        <h3>宪法/技能</h3><div class="grow"></div>
+        <button onclick="openSkillImport()">导入</button>
+        <button onclick="openSkillNew()">＋ 新建</button>
+      </div>
+      <div class="panel-list" id="skills"></div>
+    </div>
+    <div class="panel-main" id="skillMain"><div class="empty">宪法每轮常驻（只读）。技能按需加载：平时只有名称+描述，相关时才载入正文。</div></div>
+  </div>
+</section>
+
+</div><!-- .shell -->
+
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<div class="drop" id="drop">松手上传并解析</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const S = { books: [], skills: [], model: "", has_key: true, sel: new Set(), busy: false, tab: "ask", cur: null, chatId: null, chats: [], askHistory: [], attachAsk: [], attachWrite: [], volume: "", novel: null };
+const $ = (id) => document.getElementById(id);
+const CHAT_KEY = "wagent.chats";
+const VOL_KEY = "wagent.volume";
+
+function loadChats() {
+  try { S.chats = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]"); } catch (e) { S.chats = []; }
+  if (!Array.isArray(S.chats)) S.chats = [];
+}
+function saveChats() {
+  try { localStorage.setItem(CHAT_KEY, JSON.stringify(S.chats.slice(0, 50))); } catch (e) {}
+}
+function renderHistory() {
+  const box = $("history");
+  if (!S.chats.length) { box.innerHTML = '<div class="hist-empty">还没有对话 · 点上方新建</div>'; return; }
+  box.innerHTML = S.chats.map((c) => `
+    <div class="hist ${c.id === S.chatId ? "on" : ""}" onclick="openChat('${c.id}')">
+      <b title="${esc(c.title)}">${esc(c.title)}</b>
+      <button class="x" title="删除整条" onclick="event.stopPropagation();delChat('${c.id}')">✕</button>
+    </div>`).join("");
+}
+function snapshotChat() {
+  const mode = S.tab === "write" ? "write" : "ask";
+  const list = $(mode === "write" ? "writeList" : "list");
+  const html = list.innerHTML;
+  if (!html || list.querySelector(".hero")) return;
+  const first = list.querySelector(".msg.me .bubble");
+  const title = (first ? first.innerText : (mode === "write" ? "写作" : "对话")).replace(/\s+/g, " ").trim().slice(0, 28) || (mode === "write" ? "写作" : "对话");
+  if (!S.chatId) S.chatId = "c" + Date.now();
+  const i = S.chats.findIndex((c) => c.id === S.chatId);
+  const row = { id: S.chatId, title, html, mode, askHistory: mode === "ask" ? (S.askHistory || []) : [], t: Date.now() };
+  if (i >= 0) S.chats[i] = row; else S.chats.unshift(row);
+  S.chats.sort((a, b) => b.t - a.t);
+  saveChats(); renderHistory();
+}
+function openChat(id) {
+  snapshotChat();
+  const c = S.chats.find((x) => x.id === id); if (!c) return;
+  S.chatId = id;
+  const mode = c.mode === "write" ? "write" : "ask";
+  setTab(mode);
+  $(mode === "write" ? "writeList" : "list").innerHTML = c.html || "";
+  S.askHistory = mode === "ask" ? (c.askHistory || []) : [];
+  renderHistory();
+}
+function newChat() {
+  snapshotChat();
+  S.chatId = "c" + Date.now();
+  S.askHistory = [];
+  clearAttach("ask");
+  clearAttach("write");
+  $("list").innerHTML = "";
+  $("writeList").innerHTML = "";
+  if (S.tab === "write") renderWriteHero(); else renderHero();
+  renderHistory();
+}
+function delChat(id) {
+  if (!confirm("删除整条历史对话？")) return;
+  S.chats = S.chats.filter((c) => c.id !== id);
+  if (S.chatId === id) {
+    S.chatId = null;
+    $("list").innerHTML = "";
+    $("writeList").innerHTML = "";
+    if (S.tab === "write") renderWriteHero(); else renderHero();
+  }
+  saveChats(); renderHistory();
+}
+
+function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function inline(s) {
+  return s.replace(/`([^`]+)`/g, (m, a) => `<code>${a}</code>`)
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+}
+function md(src) {
+  const lines = esc(src || "").split("\n");
+  let html = "", list = null, code = false, para = [];
+  const flushP = () => { if (para.length) { html += `<p>${inline(para.join("<br>"))}</p>`; para = []; } };
+  const flushL = () => { if (list) { html += `</${list}>`; list = null; } };
+  for (const raw of lines) {
+    const l = raw.trimEnd();
+    if (/^\s*```/.test(l)) { flushP(); flushL(); html += code ? "</code></pre>" : "<pre><code>"; code = !code; continue; }
+    if (code) { html += l + "\n"; continue; }
+    if (!l.trim()) { flushP(); flushL(); continue; }
+    let m;
+    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) { flushP(); flushL(); html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; continue; }
+    if (/^(-{3,}|\*{3,})$/.test(l.trim())) { flushP(); flushL(); html += "<hr>"; continue; }
+    if ((m = l.match(/^>\s?(.*)$/))) { flushP(); flushL(); html += `<blockquote>${inline(m[1])}</blockquote>`; continue; }
+    if ((m = l.match(/^\s*[-*]\s+(.*)$/))) { flushP(); if (list !== "ul") { flushL(); html += "<ul>"; list = "ul"; } html += `<li>${inline(m[1])}</li>`; continue; }
+    if ((m = l.match(/^\s*\d+[.)]\s+(.*)$/))) { flushP(); if (list !== "ol") { flushL(); html += "<ol>"; list = "ol"; } html += `<li>${inline(m[1])}</li>`; continue; }
+    flushL(); para.push(l);
+  }
+  flushP(); flushL(); if (code) html += "</code></pre>";
+  return html;
+}
+
+async function streamPost(url, body, onEvent) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (line) { try { onEvent(JSON.parse(line)); } catch (e) { console.warn(line); } }
+    }
+  }
+}
+
+function setTab(tab) {
+  S.tab = tab;
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "view-" + tab));
+  if (tab === "ask" && !$("list").children.length) renderHero();
+  if (tab === "write" && !$("writeList").children.length) renderWriteHero();
+  syncChip();
+}
+
+async function loadState() {
+  const r = await fetch("/api/state").then((x) => x.json());
+  Object.assign(S, r);
+  S.home = r.home;
+  S.novel = r.novel || null;
+  try { S.volume = localStorage.getItem(VOL_KEY) || ""; } catch (e) {}
+  renderVolumes();
+  renderBooks(); renderSkills();
+  $("modelPill").innerHTML = `<span class="dot ${r.has_key ? "" : "off"}"></span>${r.model || ""}`;
+  $("tip").className = r.has_key ? "tip" : "tip warn";
+  if (!r.has_key) $("tip").textContent = `需要在 ${r.home}\\.env 填 WAGENT_API_KEY`;
+  const n = (S.skills || []).length;
+  const cOk = !!(S.novel && S.novel.constitution && S.novel.constitution.loaded);
+  $("constPill").textContent = cOk ? "宪法 ✓" : "宪法 ✗";
+  $("constPill").onclick = () => showRules();
+  $("skillPill").textContent = `技能 ${n}`;
+  $("skillPill").onclick = () => { setTab("skill"); showRules(); };
+  if (S.tab === "ask" && !$("list").children.length) renderHero();
+  if (S.tab === "write" && !$("writeList").children.length) renderWriteHero();
+  if (S.tab === "skill" && S.cur && S.cur !== "rules" && S.cur.slug) showSkill(S.cur.slug);
+}
+function renderVolumes() {
+  const sel = $("volSelect");
+  if (!sel) return;
+  const vols = (S.novel && S.novel.volumes) || [];
+  const cur = S.volume || "";
+  sel.innerHTML = `<option value="">未选卷</option>` + vols.map((v) =>
+    `<option value="${esc(v.id)}" ${v.id === cur ? "selected" : ""}>${esc(v.name)}</option>`
+  ).join("");
+  if (cur && !vols.some((v) => v.id === cur)) S.volume = "";
+}
+function onVolumeChange() {
+  S.volume = $("volSelect").value || "";
+  try { localStorage.setItem(VOL_KEY, S.volume); } catch (e) {}
+  toast(S.volume ? `当前卷：${S.volume}` : "未选卷卡");
+}
+
+function bookRow(b, isStyle) {
+  const on = !isStyle && S.sel.has(b.id);
+  const extra = isStyle ? `${b.chunks} 块` : `${b.pages} 页 · ${b.chunks} 块 · 内化 ${b.notes}`;
+  return `<div class="item ${on ? "on" : ""}" onclick="${isStyle ? `pickStyle('${b.id}')` : `toggleBook('${b.id}')`}">
+    <div class="t"><b>${esc(b.title)}</b><span>${extra}</span></div>
+    <span class="x" onclick="event.stopPropagation();bookMenu('${b.id}')">⋯</span></div>`;
+}
+function renderBooks() {
+  const facts = (S.books || []).filter((b) => b.kind !== "style");
+  const styles = (S.books || []).filter((b) => b.kind === "style");
+  $("books").innerHTML = facts.length ? facts.map((b) => bookRow(b, false)).join("") : '<div class="empty">还没有史料</div>';
+  $("styleBooks").innerHTML = styles.length ? styles.map((b) => bookRow(b, true)).join("") : '<div class="empty">还没有文章</div>';
+}
+function renderSkills() {
+  const rulesOn = S.cur === "rules";
+  const rules = `<div class="item ${rulesOn ? "on" : ""}" onclick="showRules()">
+    <div class="t"><b>📌 宪法（常驻）</b><span>只读 · 每轮注入</span></div></div>`;
+  const list = (S.skills || []).map((s) => {
+    const on = S.cur && S.cur.slug === s.slug;
+    const info = s.description || "（无描述：AI 无法判断何时加载）";
+    return `<div class="item ${on ? "on" : ""}" onclick="showSkill('${s.slug}')">
+      <div class="t"><b>${esc(s.name)}</b><span>${esc(info)}</span></div></div>`;
+  }).join("") || '<div class="empty">还没有技能</div>';
+  $("skills").innerHTML = rules + list;
+}
+async function showRules(edit) {
+  setTab("skill");
+  const r = await fetch("/api/rules").then((x) => x.json());
+  S.rules = r.rules || [];
+  S.cur = "rules";
+  renderSkills();
+  const constText = r.constitution || "（未找到 00-宪法/宪法.md）";
+  const path = r.constitution_path || "";
+  const extras = S.rules.map((x) => x.id === edit
+    ? `<div class="rrow"><div class="ico">📄</div>
+        <textarea id="rEdit" class="code" style="min-height:64px;flex:1">${esc(x.text)}</textarea></div>
+       <div class="rrow" style="justify-content:flex-end">
+        <button onclick="showRules()">取消</button>
+        <button class="primary" onclick="saveRule('${x.id}')">保存</button></div>`
+    : `<div class="rrow"><div class="ico">📄</div><div class="tx">${esc(x.text)}</div>
+        <button class="gear" onclick="ruleMenu(event,'${x.id}')">⚙</button></div>`).join("");
+  const adder = edit === "new"
+    ? `<div class="rrow"><div class="ico">📄</div>
+        <textarea id="rEdit" class="code" style="min-height:64px;flex:1" placeholder="本地补充规则（次于宪法）"></textarea></div>
+       <div class="rrow" style="justify-content:flex-end">
+        <button onclick="showRules()">取消</button>
+        <button class="primary" onclick="saveRule('')">创建</button></div>`
+    : "";
+  $("skillMain").innerHTML = `
+    <h2>小说宪法</h2>
+    <p class="sub">只读展示 · 文件：${esc(path)} · 每轮系统提示常驻注入</p>
+    <div class="const-box">${esc(constText)}</div>
+    <h2 style="margin-top:22px">本地补充规则</h2>
+    <div class="rcard">
+      <div class="hd">
+        <div class="t grow"><b>补充规则</b><span>次于宪法；一般不必再加。</span></div>
+        <button onclick="showRules('new')">＋ 创建</button>
+      </div>
+      ${extras || adder ? extras + adder : '<div class="rempty">无补充规则</div>'}
+    </div>`;
+  if ($("rEdit")) $("rEdit").focus();
+}
+function ruleMenu(ev, id) {
+  ev.stopPropagation();
+  document.querySelectorAll(".rmenu").forEach((m) => m.remove());
+  const row = ev.target.closest(".rrow");
+  const m = document.createElement("div");
+  m.className = "rmenu";
+  m.innerHTML = `<div onclick="showRules('${id}')">✎ 编辑</div><div class="del" onclick="delRule('${id}')">🗑 删除</div>`;
+  row.appendChild(m);
+  setTimeout(() => document.addEventListener("click", () => m.remove(), { once: true }), 0);
+}
+async function saveRule(id) {
+  const text = $("rEdit").value.trim();
+  if (!text) return toast("规则不能为空", true);
+  const url = id ? `/api/rules/${id}` : "/api/rules/new";
+  const r = await fetch(url, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  }).then((x) => x.json());
+  if (r.error) return toast(r.error, true);
+  toast("已保存");
+  await showRules();
+  loadState();
+}
+async function delRule(id) {
+  if (!confirm("删除这条规则？")) return;
+  await fetch(`/api/rules/${id}/delete`, { method: "POST" });
+  toast("已删除");
+  await showRules();
+  loadState();
+}
+function toggleBook(id) {
+  S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id);
+  renderBooks();
+  syncChip();
+  const b = S.books.find((x) => x.id === id);
+  if (b) showFactDetail(b);
+}
+function pickStyle(id) {
+  const b = S.books.find((x) => x.id === id);
+  if (b) showStyleDetail(b);
+}
+function syncChip() {
+  const names = [...S.sel].map((id) => (S.books.find((b) => b.id === id) || {}).title).filter(Boolean);
+  const label = names.length ? "核验范围：" + names.join("、") : "";
+  for (const id of ["bookChip", "writeBookChip"]) {
+    const c = $(id); if (!c) continue;
+    if (!S.sel.size) { c.style.display = "none"; continue; }
+    c.style.display = ""; c.textContent = label;
+  }
+}
+function showFactDetail(b) {
+  $("factMain").innerHTML = `
+    <h2>${esc(b.title)}</h2>
+    <p class="sub">${b.pages} 页 · ${b.chunks} 块 · 已内化 ${b.notes} 张 · ${S.sel.has(b.id) ? "已限定核验范围" : "点击可选为核验范围（可选）"}</p>
+    <div class="acts">
+      <button onclick="toggleBook('${b.id}')">${S.sel.has(b.id) ? "取消限定" : "限定核验"}</button>
+      <button onclick="bookMenu('${b.id}')">内化 / 删除</button>
+    </div>
+    <div class="inside" id="insideFact"><h3>正在读取内化内容…</h3></div>`;
+  loadInside(b.id, "insideFact");
+}
+function showStyleDetail(b) {
+  $("styleMain").innerHTML = `
+    <h2>${esc(b.title)}</h2>
+    <p class="sub">文风库 · ${b.chunks} 块 · 导入后已入库 · 仅写作时 RAG 模仿 · 不参与问答</p>
+    <div class="acts">
+      <button onclick="delBook('${b.id}')">删除</button>
+    </div>
+    <div class="inside" id="insideStyle"><h3>正在读取入库内容…</h3></div>`;
+  loadInside(b.id, "insideStyle");
+}
+function icard(meta, text) {
+  return `<div class="icard" onclick="this.classList.toggle('open')">
+    ${meta ? `<div class="meta">${esc(meta)}</div>` : ""}
+    <div class="body">${esc(text)}</div></div>`;
+}
+async function loadInside(id, boxId) {
+  const box = $(boxId);
+  if (!box) return;
+  const r = await fetch(`/api/book/${encodeURIComponent(id)}/inside`).then((x) => x.json());
+  if (r.error) { box.innerHTML = `<h3>${esc(r.error)}</h3>`; return; }
+  const isStyle = r.kind === "style";
+  const notes = r.notes || [], chunks = r.chunks || [];
+  let html = "";
+  if (!isStyle) {
+    html += `<h3>已内化的知识卡片 <span>${notes.length} 张 · 点条目展开</span></h3>`;
+    html += notes.length
+      ? notes.map((n) => icard([n.chapter, n.pages ? "p." + n.pages : "", n.kind].filter(Boolean).join(" · "), n.text)).join("")
+      : `<div class="empty">还没有内化。点上面「内化 / 删除」让 AI 通读全书生成知识卡片。</div>`;
+  }
+  html += `<h3 style="margin-top:16px">${isStyle ? "入库切块（写作时按此做 RAG）" : "原文切块（核验时按此引用）"} <span>${r.n_chunks || chunks.length} 块，显示前 ${chunks.length}</span></h3>`;
+  html += chunks.length
+    ? chunks.map((c) => icard([c.chapter, c.pages ? "p." + c.pages : "", "#" + c.ord].filter(Boolean).join(" · "), c.text)).join("")
+    : `<div class="empty">没有切块</div>`;
+  box.innerHTML = html;
+}
+
+function renderHero() {
+  const vol = S.volume ? `当前卷：${esc(S.volume)}` : "尚未选卷（顶栏可选）";
+  $("list").innerHTML = `<div class="hero"><h1>架构 · 校对</h1><p style="color:var(--muted);margin:10px 0 0">${vol}</p></div>`;
+}
+function renderWriteHero() {
+  const vol = S.volume ? `当前卷：${esc(S.volume)}` : "建议先选卷卡再写";
+  $("writeList").innerHTML = `<div class="hero"><h1>写正文</h1><p style="color:var(--muted);margin:10px 0 0">${vol} · 成稿进 05-正文</p></div>`;
+}
+function addMsg(who, cls, listId) {
+  const list = $(listId || "list");
+  if (list.querySelector(".hero")) list.innerHTML = "";
+  const d = document.createElement("div");
+  d.className = "msg " + (cls || "");
+  d.innerHTML = `<div class="who">${who}</div><div class="bubble"></div>`;
+  list.appendChild(d);
+  scroll(listId === "writeList" ? "writeStream" : "stream");
+  return d.querySelector(".bubble");
+}
+function scroll(streamId) { const s = $(streamId || "stream"); if (s) s.scrollTop = s.scrollHeight; }
+function busy(v) {
+  S.busy = v;
+  $("send").disabled = v;
+  if ($("writeSend")) $("writeSend").disabled = v;
+}
+async function run() {
+  if (S.composerCollapsed) setComposerCollapsed(false);
+  const text = $("input").value.trim();
+  const packed = packWithAttach(text, S.attachAsk);
+  if ((!text && !S.attachAsk.length) || S.busy) return;
+  setTab("ask");
+  addMsg("我", "me").innerHTML = md(userBubbleHtml(text, S.attachAsk));
+  $("input").value = ""; $("input").style.height = "auto";
+  clearAttach("ask");
+  busy(true);
+  try { await doAsk(packed, [...S.sel]); }
+  catch (e) { addMsg("出错").innerHTML = `<div class="err" style="padding:8px">${e}</div>`; }
+  busy(false);
+}
+async function doAsk(q, books) {
+  const b = addMsg("智能体");
+  const state = { status: "梳理问题…", reasoning: "", steps: [], exploring: true, text: "", verify: [], skills: [] };
+  const paint = () => {
+    b.innerHTML = renderTrace(state) + (state.text ? `<div class="body">${md(state.text)}</div>` : "");
+    scroll();
+  };
+  paint();
+  const history = (S.askHistory || []).slice(-16);
+  await streamPost("/api/ask", { question: q, books, history, volume: S.volume || "", mode: "ask" }, (e) => {
+    if (e.type === "status") {
+      state.status = e.msg || state.status;
+      if (!state.text) paint();
+    } else if (e.type === "skill") {
+      state.skills = e.items || [];
+    } else if (e.type === "reasoning") {
+      state.reasoning = (state.reasoning ? state.reasoning + "\n\n" : "") + (e.text || "");
+      paint();
+    } else if (e.type === "tool") {
+      upsertStep(state.steps, e);
+      paint();
+    } else if (e.type === "verify") {
+      state.verify = e.items || [];
+    } else if (e.type === "delta") {
+      state.exploring = false;
+      state.text += e.text;
+      paint();
+    } else if (e.type === "error") {
+      b.innerHTML = renderTrace(state) + `<div class="err" style="padding:8px;border-radius:8px">${esc(e.msg)}</div>`;
+    } else if (e.type === "done") {
+      state.exploring = false;
+      paint();
+      if (state.skills.length) b.insertAdjacentHTML("beforeend", `<div class="sources">已加载技能：${state.skills.map((s) => esc(s)).join("、")}</div>`);
+      if (state.verify.length) b.insertAdjacentHTML("beforeend", `<div class="sources"><details><summary>史实核验 ${state.verify.length} 条</summary><ul>${state.verify.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></details></div>`);
+    }
+  });
+  if (state.text) {
+    S.askHistory = (S.askHistory || []).concat([{ role: "user", content: q }, { role: "assistant", content: state.text }]).slice(-20);
+  }
+  scroll();
+  snapshotChat();
+}
+function upsertStep(steps, e) {
+  const label = e.label || ({
+    web_search: "全网搜索", check_history: "核对史实库", load_skill: "载入技能",
+    read_skill_file: "读取技能文件", list_project: "列工程目录", read_project: "读工程文件",
+    write_project: "写工程文件",
+  }[e.name] || e.name || "调用工具");
+  const detail = (e.detail || "").trim();
+  const key = e.name + "|" + detail;
+  let row = steps.find((s) => s.key === key && !s.done);
+  if (!row) {
+    row = { key, label, detail, done: false };
+    steps.push(row);
+  }
+  if (e.done) row.done = true;
+  if (e.preview) row.preview = e.preview;
+}
+function renderTrace(state) {
+  const hasThought = !!(state.reasoning || state.status);
+  const hasSteps = (state.steps || []).length > 0;
+  if (!hasThought && !hasSteps) return `<div class="status run">${esc(state.status || "思考中…")}</div>`;
+  let html = `<div class="trace">`;
+  if (state.reasoning) {
+    html += `<details class="th" ${state.text ? "" : "open"}><summary>思考片刻</summary><div class="tbody">${esc(state.reasoning)}</div></details>`;
+  } else if (!state.text) {
+    html += `<div class="status run">${esc(state.status || "思考中…")}</div>`;
+  }
+  if (hasSteps) {
+    html += `<div class="ex-hd ${state.exploring && !state.text ? "run" : ""}">探索中</div><ul>`;
+    for (const s of state.steps) {
+      const d = s.detail ? ` <span class="d">「${esc(s.detail.length > 48 ? s.detail.slice(0, 48) + "…" : s.detail)}」</span>` : "";
+      html += `<li class="${s.done ? "" : "run"}">${esc(s.label)}${d}</li>`;
+    }
+    html += `</ul>`;
+  }
+  html += `</div>`;
+  return html;
+}
+async function runWrite() {
+  if (S.composerCollapsed) setComposerCollapsed(false);
+  const text = $("writeInput").value.trim();
+  const packed = packWithAttach(text, S.attachWrite);
+  if ((!text && !S.attachWrite.length) || S.busy) return;
+  setTab("write");
+  addMsg("我", "me", "writeList").innerHTML = md(userBubbleHtml(text, S.attachWrite));
+  $("writeInput").value = ""; $("writeInput").style.height = "auto";
+  clearAttach("write");
+  busy(true);
+  try { await doWrite(packed, [...S.sel]); }
+  catch (e) { addMsg("出错", "", "writeList").innerHTML = `<div class="err" style="padding:8px">${e}</div>`; }
+  busy(false);
+}
+async function doWrite(brief, books) {
+  const b = addMsg("写作", "", "writeList");
+  const state = { status: "检索文风库…", reasoning: "", steps: [], exploring: true, text: "", styles: [], nBooks: 0, skills: [], saved: "" };
+  const paint = () => {
+    b.innerHTML = renderTrace(state) + (state.text ? `<div class="body">${md(state.text)}</div>` : "");
+    scroll("writeStream");
+  };
+  paint();
+  await streamPost("/api/compose", { brief, books, volume: S.volume || "", save: true }, (e) => {
+    if (e.type === "style") {
+      state.styles = e.items || []; state.nBooks = e.n_books || 0;
+      state.steps.push({ key: "style", label: "检索文风库", detail: `${state.nBooks} 篇 / ${state.styles.length} 段`, done: true });
+      paint();
+    } else if (e.type === "skill") {
+      state.skills = e.items || [];
+    } else if (e.type === "saved") {
+      state.saved = e.path || e.name || "";
+    } else if (e.type === "reasoning") {
+      state.reasoning = (state.reasoning ? state.reasoning + "\n\n" : "") + (e.text || "");
+      paint();
+    } else if (e.type === "tool") {
+      upsertStep(state.steps, e);
+      paint();
+    } else if (e.type === "status") {
+      state.status = e.msg || state.status;
+      if (!state.text) paint();
+    } else if (e.type === "delta") {
+      state.exploring = false;
+      state.text += e.text;
+      paint();
+    } else if (e.type === "error") {
+      b.innerHTML = renderTrace(state) + `<div class="err" style="padding:8px;border-radius:8px">${esc(e.msg)}</div>`;
+    } else if (e.type === "done") {
+      state.exploring = false;
+      paint();
+      if (state.skills.length) b.insertAdjacentHTML("beforeend", `<div class="sources">已加载技能：${state.skills.map((s) => esc(s)).join("、")}</div>`);
+      if (state.styles.length) b.insertAdjacentHTML("beforeend", `<div class="sources"><details><summary>文风样本 ${state.styles.length} 段 · ${state.nBooks} 篇</summary><ul>${state.styles.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></details></div>`);
+      if (state.saved) b.insertAdjacentHTML("beforeend", `<div class="sources">已保存到 05-正文：${esc(state.saved)}</div>`);
+    }
+  });
+  scroll("writeStream");
+  snapshotChat();
+}
+
+function closeModal() { $("mask").classList.remove("on"); }
+function showModal(html) { $("modal").innerHTML = html; $("mask").classList.add("on"); }
+$("mask").addEventListener("click", (e) => { if (e.target.id === "mask") closeModal(); });
+
+function openAdd(kindOrPath, maybeKind) {
+  let kind = "fact", prefill = "";
+  if (kindOrPath === "fact" || kindOrPath === "style") kind = kindOrPath;
+  else if (kindOrPath) { prefill = kindOrPath; kind = maybeKind || "fact"; }
+  S.addKind = kind;
+  const isStyle = kind === "style";
+  const defPath = (S.novel && S.novel.defaults)
+    ? (isStyle ? S.novel.defaults.style_dir : S.novel.defaults.facts_dir)
+    : "";
+  showModal(`
+    <h2>${isStyle ? "导入文风库" : "导入史实库"}</h2>
+    <p class="sub">${isStyle
+      ? "默认工程「08-我的文章」。支持 pdf / txt / md / docx。写作时 RAG 模仿。"
+      : "默认工程「04-史料与核验」。导入作核验对照，非宏大叙事素材库。"}</p>
+    <label>路径</label>
+    <input type="text" id="addPath" placeholder="${isStyle ? "D:\\祺祥钱上流年\\08-我的文章" : "D:\\祺祥钱上流年\\04-史料与核验"}" value="${esc(prefill || defPath || "")}" />
+    <label><input type="checkbox" id="addForce" style="width:auto" /> 已存在则重建</label>
+    <div class="log" id="addLog"></div>
+    <div class="acts"><button onclick="closeModal()">取消</button><button class="primary" id="addGo" onclick="doAdd()">开始导入</button></div>`);
+  setTimeout(() => $("addPath").focus(), 50);
+}
+async function doAdd() {
+  const path = $("addPath").value.trim(); if (!path) return;
+  const log = $("addLog"); log.style.display = "block"; log.textContent = "";
+  $("addGo").disabled = true;
+  await streamPost("/api/add", { path, force: $("addForce").checked, kind: S.addKind || "fact" }, (e) => {
+    if (e.type === "progress") log.textContent = e.msg;
+    else if (e.type === "error") log.textContent += "\n失败：" + e.msg;
+    else if (e.type === "done") {
+      const kind = S.addKind || "fact";
+      log.textContent = e.results.length
+        ? e.results.map((r) => {
+            if (r.error) return "失败：" + r.error;
+            if (r.skipped) return "已存在，跳过";
+            return kind === "style"
+              ? `已入库：${r.title} · ${r.chunks} 块（写作时会参与文风 RAG）`
+              : `完成：${r.title} · ${r.chunks} 块`;
+          }).join("\n")
+        : "没有导入任何文件。";
+      loadState();
+    }
+  });
+  $("addGo").disabled = false;
+}
+async function syncFromProject(kind) {
+  const isStyle = kind === "style";
+  showModal(`
+    <h2>${isStyle ? "从 08 同步文风" : "从 04 同步史实"}</h2>
+    <p class="sub">只读扫描工程目录并入库，不修改源 PDF/docx。</p>
+    <label><input type="checkbox" id="syncForce" style="width:auto" /> 已存在则重建</label>
+    <div class="log" id="syncLog" style="display:block"></div>
+    <div class="acts"><button onclick="closeModal()">关闭</button>
+    <button class="primary" id="syncGo" onclick="doSync('${kind}')">开始同步</button></div>`);
+}
+async function doSync(kind) {
+  const log = $("syncLog"); log.textContent = "启动…";
+  $("syncGo").disabled = true;
+  await streamPost("/api/sync", { kind, force: !!($("syncForce") && $("syncForce").checked) }, (e) => {
+    if (e.type === "progress") log.textContent = e.msg;
+    else if (e.type === "error") log.textContent = "失败：" + e.msg;
+    else if (e.type === "done") {
+      log.textContent = (e.results || []).map((r) => {
+        if (r.error) return "失败：" + r.error;
+        if (r.skipped) return "已存在，跳过：" + (r.title || "");
+        return `完成：${r.title} · ${r.chunks} 块`;
+      }).join("\n") || "没有导入任何文件。";
+      loadState();
+    }
+  });
+  $("syncGo").disabled = false;
+}
+function bookMenu(id) {
+  const b = S.books.find((x) => x.id === id); if (!b) return;
+  if (b.kind === "style") {
+    showModal(`<h2>${esc(b.title)}</h2><p class="sub">文风库 · ${b.chunks} 块 · 写作时自动参与 RAG</p>
+      <div class="acts"><button onclick="delBook('${id}')">删除</button><button class="primary" onclick="closeModal()">关闭</button></div>`);
+    return;
+  }
+  showModal(`
+    <h2>${esc(b.title)}</h2>
+    <p class="sub">${b.pages} 页 · ${b.chunks} 块 · 内化 ${b.notes}</p>
+    <label>内化目录级别</label>
+    <div class="row" style="gap:8px">
+      <select id="dLevel"><option value="1">一级</option><option value="2" selected>二级</option><option value="3">三级</option></select>
+      <input type="text" id="dLimit" placeholder="只处理前 N 组（可空）" style="flex:1;border:1px solid var(--line);border-radius:8px;padding:6px 8px" />
+    </div>
+    <div class="log" id="dLog"></div>
+    <div class="acts"><button onclick="delBook('${id}')">删除</button><button onclick="closeModal()">关闭</button>
+    <button class="primary" id="dGo" onclick="doDistill('${id}')">开始内化</button></div>`);
+}
+async function doDistill(id) {
+  const log = $("dLog"); log.style.display = "block"; log.textContent = "启动…";
+  $("dGo").disabled = true;
+  const limit = $("dLimit").value.trim();
+  await streamPost("/api/distill", { book: id, level: parseInt($("dLevel").value, 10), limit: limit || null }, (e) => {
+    if (e.type === "progress") log.textContent = e.msg;
+    else if (e.type === "error") log.textContent = "失败：" + e.msg;
+    else if (e.type === "done") { log.textContent = `完成，生成 ${e.notes} 张`; loadState(); }
+  });
+  $("dGo").disabled = false;
+}
+async function delBook(id) {
+  if (!confirm("删除？")) return;
+  await fetch("/api/remove", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ book: id }) });
+  S.sel.delete(id); closeModal(); loadState();
+  $("factMain").innerHTML = '<div class="empty">已删除</div>';
+  $("styleMain").innerHTML = '<div class="empty">已删除</div>';
+}
+
+async function showSkill(slug) {
+  setTab("skill");
+  const r = await fetch("/api/skill/" + slug).then((x) => x.json());
+  if (r.error) return;
+  S.cur = r;
+  renderSkills();
+  const files = (r.files || []).length
+    ? `<label>附带文件（AI 需要时会读取）</label><div class="srcs">${r.files.map((f) => `<div class="r"><b>${esc(f)}</b></div>`).join("")}</div>`
+    : "";
+  $("skillMain").innerHTML = `
+    <h2>${esc(r.name)}</h2>
+    <p class="sub">按需加载：任务与「描述」相关时才载入下面的指令。也可在对话里用 <code>/${esc(r.slug)}</code> 显式调用。</p>
+    <label>名称</label>
+    <input type="text" id="skName" value="${esc(r.name)}" />
+    <label>描述（决定何时被加载，写清适用场景）</label>
+    <input type="text" id="skDescEdit" value="${esc(r.description || "")}" placeholder="例如：写史论短评时使用；需要考据口径时使用" />
+    <label>指令（技能正文：目标、约束、步骤）</label>
+    <textarea id="skBody" class="code" placeholder="写清这类任务怎么做、什么不能做。">${esc(r.body)}</textarea>
+    ${files}
+    <p class="sub" style="margin-top:12px">目录：${esc(r.slug)}/SKILL.md · 想放脚本或模板，直接丢进该技能目录。</p>
+    <div class="log" id="skLog"></div>
+    <div class="acts">
+      <button onclick="delSkill('${slug}')">删除整个技能</button>
+      <button class="primary" onclick="saveSkill('${slug}')">保存技能</button>
+    </div>`;
+}
+function toast(msg, bad) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "toast on" + (bad ? " bad" : "");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.className = "toast"; }, 2200);
+}
+
+async function saveSkill(slug) {
+  const btn = document.querySelector("#skillMain .acts button.primary");
+  if (btn) { btn.disabled = true; btn.textContent = "保存中…"; }
+  const r = await fetch(`/api/skill/${slug}/body`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      body: $("skBody").value,
+      name: $("skName") ? $("skName").value : undefined,
+      description: $("skDescEdit") ? $("skDescEdit").value : undefined,
+    }),
+  }).then((x) => x.json());
+  const log = $("skLog");
+  if (r.error) {
+    if (log) { log.className = "log err"; log.textContent = "失败：" + r.error; }
+    toast("保存失败：" + r.error, true);
+    if (btn) { btn.disabled = false; btn.textContent = "保存技能"; }
+    return;
+  }
+  if (log) { log.className = "log ok"; log.textContent = "已保存 " + new Date().toLocaleTimeString(); }
+  toast("已保存");
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = "已保存 ✓";
+    btn.classList.add("saved");
+    setTimeout(() => { btn.textContent = "保存技能"; btn.classList.remove("saved"); }, 2000);
+  }
+  loadState();
+}
+async function delSkill(slug) {
+  if (!confirm("删除整个技能？不可恢复。")) return;
+  await fetch(`/api/skill/${slug}/delete`, { method: "POST" });
+  S.cur = null; $("skillMain").innerHTML = '<div class="empty">已删除整个技能。点「＋ 新建」可再加。</div>'; loadState();
+}
+function openSkillNew() {
+  setTab("skill");
+  showModal(`
+    <h2>新建技能</h2>
+    <p class="sub">名称 + 描述 + 指令（同 TRAE 手动创建）。描述决定 AI 何时加载它；始终生效的偏好请写「规则」。</p>
+    <label>名称</label>
+    <input type="text" id="skNewName" placeholder="例如：史论短评" />
+    <label>描述（何时使用）</label>
+    <input type="text" id="skNewDesc" placeholder="例如：写 800-1500 字史论短评时使用" />
+    <label>指令（可稍后补）</label>
+    <textarea id="skNewBody" rows="4" placeholder="这类任务怎么做、什么不能做。"></textarea>
+    <div class="log" id="skNewLog"></div>
+    <div class="acts"><button onclick="closeModal()">取消</button><button class="primary" id="skGo" onclick="doSkillNew()">创建</button></div>`);
+  setTimeout(() => $("skNewName").focus(), 50);
+}
+async function doSkillNew() {
+  const name = $("skNewName").value.trim(); if (!name) return;
+  const description = $("skNewDesc").value.trim();
+  const instructions = $("skNewBody").value;
+  $("skGo").disabled = true;
+  const r = await fetch("/api/skill/new", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, description, instructions }),
+  }).then((x) => x.json());
+  if (r.error) { $("skNewLog").style.display = "block"; $("skNewLog").textContent = r.error; $("skGo").disabled = false; return; }
+  closeModal(); await loadState(); showSkill(r.skill.slug);
+}
+function openSkillImport() {
+  setTab("skill");
+  showModal(`
+    <h2>导入技能</h2>
+    <p class="sub">支持外部 SKILL.md、含 SKILL.md 的目录，或 zip / .skill 包。</p>
+    <label>路径</label>
+    <input type="text" id="skImpPath" placeholder="D:\\skills\\codemap\\SKILL.md" />
+    <div class="log" id="skImpLog"></div>
+    <div class="acts"><button onclick="closeModal()">取消</button><button class="primary" id="skImpGo" onclick="doSkillImport()">导入</button></div>`);
+  setTimeout(() => $("skImpPath").focus(), 50);
+}
+async function doSkillImport() {
+  const path = $("skImpPath").value.trim(); if (!path) return;
+  $("skImpGo").disabled = true;
+  const r = await fetch("/api/skill/import", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path }),
+  }).then((x) => x.json());
+  if (r.error) { $("skImpLog").style.display = "block"; $("skImpLog").textContent = r.error; $("skImpGo").disabled = false; return; }
+  closeModal(); await loadState(); showSkill(r.skill.slug);
+}
+
+function setComposerCollapsed(v) {
+  S.composerCollapsed = !!v;
+  try { localStorage.setItem("wagent.composerCollapsed", v ? "1" : "0"); } catch (e) {}
+  ["askFooter", "writeFooter"].forEach((id) => {
+    const el = $(id); if (el) el.classList.toggle("collapsed", !!v);
+  });
+  if (!v) {
+    const ta = S.tab === "write" ? $("writeInput") : $("input");
+    if (ta) setTimeout(() => ta.focus(), 30);
+  }
+}
+function loadComposerCollapsed() {
+  let v = false;
+  try { v = localStorage.getItem("wagent.composerCollapsed") === "1"; } catch (e) {}
+  setComposerCollapsed(v);
+}
+
+/* 输入 / 时弹技能选取器（同 TRAE 的 / 调用） */
+const slashState = { open: false, idx: 0, items: [], input: null, panel: null };
+function slashMatch(text) {
+  const m = /^\/([A-Za-z0-9_\-\u4e00-\u9fa5]*)$/.exec(text);
+  if (!m) return null;
+  const q = m[1].toLowerCase();
+  return (S.skills || []).filter((s) => !q || s.slug.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+}
+function slashClose() {
+  slashState.open = false;
+  if (slashState.panel) slashState.panel.classList.remove("on");
+}
+function slashRender() {
+  const p = slashState.panel;
+  p.innerHTML = '<div class="hd">技能（选中后回车发送即按它执行）</div>' + slashState.items.map((s, i) =>
+    `<div class="it ${i === slashState.idx ? "sel" : ""}" onmousedown="slashPick(${i})">
+      <b>/${esc(s.slug)}</b><span>${esc(s.name)} · ${esc(s.description || "无描述")}</span></div>`).join("");
+  p.classList.add("on");
+  slashState.open = true;
+}
+function slashPick(i) {
+  const s = slashState.items[i]; if (!s) return;
+  slashState.input.value = `/${s.slug} `;
+  slashClose();
+  setTimeout(() => slashState.input.focus(), 0);
+}
+function attachList(mode) { return mode === "write" ? S.attachWrite : S.attachAsk; }
+function attachBox(mode) { return $(mode === "write" ? "writeAttach" : "askAttach"); }
+function renderAttach(mode) {
+  const list = attachList(mode);
+  const box = attachBox(mode);
+  if (!box) return;
+  if (!list.length) { box.className = "attach"; box.innerHTML = ""; return; }
+  box.className = "attach on";
+  box.innerHTML = list.map((a, i) =>
+    `<div class="a"><b title="${esc(a.name)}">${esc(a.name)}</b><span>${a.chars} 字</span>
+     <button type="button" title="移除" onclick="removeAttach('${mode}',${i})">×</button></div>`).join("");
+}
+function clearAttach(mode) {
+  if (mode === "write") S.attachWrite = []; else S.attachAsk = [];
+  renderAttach(mode);
+}
+function removeAttach(mode, i) {
+  attachList(mode).splice(i, 1);
+  renderAttach(mode);
+}
+function packWithAttach(text, list) {
+  if (!list || !list.length) return text;
+  const blocks = list.map((a) => `【附件：${a.name}】\n${a.text}`).join("\n\n");
+  return text ? `${text}\n\n${blocks}` : blocks;
+}
+function userBubbleHtml(text, list) {
+  const tags = (list || []).map((a) => `📎 ${a.name}（${a.chars} 字）`).join(" · ");
+  if (text && tags) return `${text}\n\n${tags}`;
+  if (tags) return tags;
+  return text || "";
+}
+function pickAttach(mode) {
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = ".txt,.md,.markdown,.pdf,.docx,text/plain";
+  inp.multiple = true;
+  inp.onchange = async () => {
+    if (!inp.files || !inp.files.length) return;
+    await parseFilesIntoAttach(mode, [...inp.files]);
+  };
+  inp.click();
+}
+async function parseFilesIntoAttach(mode, files) {
+  const ok = files.filter((f) => /\.(pdf|txt|md|markdown|docx)$/i.test(f.name));
+  if (!ok.length) return toast("只支持 txt / md / pdf / docx", true);
+  setComposerCollapsed(false);
+  const list = attachList(mode);
+  for (const f of ok) {
+    toast(`解析 ${f.name}…`);
+    const fd = new FormData(); fd.append("file", f);
+    let r;
+    try { r = await fetch("/api/parse", { method: "POST", body: fd }).then((x) => x.json()); }
+    catch (e) { toast(`解析失败：${f.name}`, true); continue; }
+    if (r.error) { toast(r.error, true); continue; }
+    list.push({ name: r.name, text: r.text, chars: r.chars, pages: r.pages });
+    toast(r.truncated ? `${r.name} 已解析（过长已截断）` : `${r.name} 已解析 · ${r.chars} 字`);
+  }
+  renderAttach(mode);
+}
+function wireComposer(taEl, boxId, panelId, send) {
+  taEl.addEventListener("input", () => {
+    taEl.style.height = "auto";
+    taEl.style.height = Math.min(taEl.scrollHeight, 160) + "px";
+    slashState.input = taEl; slashState.panel = $(panelId);
+    const hits = slashMatch(taEl.value);
+    if (hits && hits.length) { slashState.items = hits; slashState.idx = 0; slashRender(); }
+    else slashClose();
+  });
+  taEl.addEventListener("keydown", (e) => {
+    if (slashState.open && slashState.panel === $(panelId)) {
+      if (e.key === "ArrowDown") { e.preventDefault(); slashState.idx = (slashState.idx + 1) % slashState.items.length; return slashRender(); }
+      if (e.key === "ArrowUp") { e.preventDefault(); slashState.idx = (slashState.idx - 1 + slashState.items.length) % slashState.items.length; return slashRender(); }
+      if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) { e.preventDefault(); return slashPick(slashState.idx); }
+      if (e.key === "Escape") { e.preventDefault(); return slashClose(); }
+    }
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  taEl.addEventListener("focus", () => $(boxId).classList.add("focus"));
+  taEl.addEventListener("blur", () => { $(boxId).classList.remove("focus"); setTimeout(slashClose, 120); });
+}
+wireComposer($("input"), "box", "askSlash", run);
+wireComposer($("writeInput"), "writeBox", "writeSlash", runWrite);
+
+let dragDepth = 0;
+window.addEventListener("dragenter", (e) => { e.preventDefault(); if (++dragDepth) $("drop").classList.add("on"); });
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("drop").classList.remove("on"); } });
+window.addEventListener("drop", async (e) => {
+  e.preventDefault(); dragDepth = 0; $("drop").classList.remove("on");
+  const files = [...(e.dataTransfer.files || [])].filter((f) => /\.(pdf|txt|md|markdown|docx)$/i.test(f.name));
+  if (!files.length) return toast("只支持 txt / md / pdf / docx", true);
+  if (S.tab === "ask" || S.tab === "write") {
+    await parseFilesIntoAttach(S.tab === "write" ? "write" : "ask", files);
+    return;
+  }
+  const kind = S.tab === "fact" ? "fact" : "style";
+  openAdd(kind);
+  const log = $("addLog"); log.style.display = "block"; log.textContent = "上传中…";
+  for (const f of files) {
+    const fd = new FormData(); fd.append("file", f);
+    const up = await fetch("/api/upload", { method: "POST", body: fd }).then((x) => x.json());
+    $("addPath").value = up.path;
+    await doAdd();
+  }
+});
+
+const ping = () => fetch("/api/ping", { method: "POST" }).catch(() => {});
+ping(); setInterval(ping, 5000);
+window.addEventListener("pagehide", () => { snapshotChat(); navigator.sendBeacon("/api/bye"); });
+loadChats();
+renderHistory();
+loadComposerCollapsed();
+loadState();
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+[project]
+name = "wagent"
+version = "0.1.0"
+description = "本地知识内化 + 写作智能体：解析大部头 PDF，内化成知识，外接大模型写作，并能自己写 skill"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "ddgs>=9.0",
+    "fastapi>=0.140.13",
+    "fastembed>=0.8.0",
+    "jieba>=0.42.1",
+    "numpy>=2.0",
+    "openai>=1.60",
+    "pymupdf>=1.24",
+    "python-dotenv>=1.0",
+    "python-multipart>=0.0.32",
+    "pyyaml>=6.0",
+    "rapidocr-onnxruntime>=1.4",
+    "rich>=13.0",
+    "typer>=0.15",
+    "uvicorn>=0.51.0",
+]
+
+[project.scripts]
+wagent = "wagent.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["wagent"]
