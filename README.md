@@ -1,4 +1,40 @@
-# wagent · 本地知识内化 + 写作智能体
+# Writing Agent · 小说创作与知识写作
+
+面向长文本创作的个人项目，探索结构化记忆、文风版本、章节工作流和基于证据的检查。本仓库保存两套独立实现，请按目标选择分支与启动方式。
+
+| 实现 | 源码入口 | 主要能力 |
+| --- | --- | --- |
+| 小说创作 Agent | [project-archive/novel-agent](https://github.com/Johnny-V-Alt/writing-agent/tree/project-archive/novel-agent) | 章节规划与生成、人物和剧情记忆、连续性检查、局部修订、任务检查点 |
+| wagent 知识写作助手 | [main](https://github.com/Johnny-V-Alt/writing-agent/tree/main) | PDF/OCR、按页引用、本地混合检索、知识卡片、文风技能与写作工作台 |
+
+## 小说项目看点
+
+- **持久化工作流**：SQLite 保存作品、文风版本、任务状态与检查点，交付一章后等待作者下一条指引。
+- **记忆与证据**：人物关系、剧情状态和记忆更新绑定正文依据；区分事实、否定、传闻、梦境与计划。
+- **文风与修订**：导入 TXT、Markdown、DOCX 样文，维护文风版本，执行检查和有限的场景修订。
+- **模型适配**：自研工作流与 Provider/Adapter，支持 Ollama 和 OpenAI 兼容服务；模拟模式单独标识。
+
+[小说使用说明](https://github.com/Johnny-V-Alt/writing-agent/blob/project-archive/novel-agent/README.md) · [工作流源码](https://github.com/Johnny-V-Alt/writing-agent/blob/project-archive/novel-agent/app/story/workflow.py) · [记忆源码](https://github.com/Johnny-V-Alt/writing-agent/blob/project-archive/novel-agent/app/story/memory.py) · [历史实测与失败记录](https://github.com/Johnny-V-Alt/writing-agent/blob/project-archive/novel-agent/verification-report.md)
+
+**验证范围**：仓库保留真实本地生成与工程测试的历史记录，其中曾出现跨章人物关系和章号错误。当前新版的连续多章效果、文风辨识度及作者确认仍需单独验证；不将生成完成或模拟测试通过表述为创作质量达标。
+
+## 运行小说分支
+
+Windows、Python 3.11+：
+
+```powershell
+git clone --branch project-archive/novel-agent https://github.com/Johnny-V-Alt/writing-agent.git writing-novel
+cd writing-novel
+python -X utf8 -B run.py --host 127.0.0.1 --port 8899 --data .\data --open
+```
+
+后续启动继续使用同一数据目录。模型和资格配置见该分支 README；默认模拟输出不代表真实模型效果。
+
+---
+
+## main 分支：wagent 知识写作助手
+
+以下为本分支实际代码的安装与使用方式，与上方小说分支分别运行。
 
 把几百上千页的 PDF 大部头解析、内化成结构化知识，检索后交给大模型写文章。解析与检索全在本地跑，只有生成文字这一步走 API（也可以指向 Ollama，做到完全本地）。
 
