@@ -1,23 +1,38 @@
-# 本地中文长篇网文写作 Agent
+# Novel Agent · 有状态小说创作工作台
 
-单机运行，SQLite 保存作品、文风版本和任务状态。用户给每章剧情方向，系统在内部规划、写作、检查和定向修订；交付一章后停下，等待下一条指引。样文学表达，不应作为新小说的人物或剧情来源。
+单机小说创作应用：用户给出章节走向，系统执行规划、写作、检查与有限修订；SQLite 保存作品、文风版本、人物与剧情记忆及任务检查点。每章交付后停止，等待作者下一条指引。
 
-## 正常启动：固定使用同一数据目录
+[源码分支](https://github.com/Johnny-V-Alt/writing-agent/tree/project-archive/novel-agent) · [章节工作流](app/story/workflow.py) · [记忆实现](app/story/memory.py) · [历史验证与失败记录](verification-report.md)
 
-在 `D:\novel-agent` 双击 **`start-novel-agent.bat`**，或执行：
+## 技术与展示重点
+
+| 能力 | 实现 |
+| --- | --- |
+| 长任务编排 | 自研持久化状态机、SQLite、检查点、有界修订与失败状态 |
+| 结构化记忆 | 正文证据定位、记忆核查、事实与否定／模态区分、章节状态更新 |
+| 文风管理 | TXT / Markdown / DOCX 样文、候选与已确认版本、场景文风映射 |
+| 模型接入 | Ollama / OpenAI 兼容 Provider；writer、verifier、style_analyzer 角色配置 |
+| 可观察性 | 阶段记录、模型资格与依赖指纹、工程回归及验收工具 |
+
+这是自研工作流项目，未使用 PraisonAI 或 LangGraph。样文用于表达参考，与新小说的人物和剧情来源分开。
+
+## 验证状态
+
+仓库中的 `verification-report.md` 是历史快照，记录过真实 Ollama 生成、跨章人物关系冲突、章号错误与未完成的验证项。当前新版的连续多章效果、真实嵌入效果、文风辨识度和作者确认仍需按当前依赖指纹重新验证。工程测试、模拟输出和模型资格记录分别解释，不据此宣称创作质量已通过。
+
+## 在新环境启动
+
+需要 Windows、Python 3.11 或以上版本。应用运行使用 Python 标准库；契约测试另需 `jsonschema`。模型运行器和模型需另外配置。
 
 ```powershell
-cd D:\novel-agent
-python -X utf8 -B run.py --host 127.0.0.1 --port 8899 --data D:\novel-agent\data --open
+git clone --branch project-archive/novel-agent https://github.com/Johnny-V-Alt/writing-agent.git writing-novel
+cd writing-novel
+python -X utf8 -B run.py --host 127.0.0.1 --port 8899 --data .\data --open
 ```
 
-访问 **http://127.0.0.1:8899/**。启动窗口保持打开；在窗口按 `Ctrl+C` 停止服务。若这套数据的服务已在运行，双击入口会直接打开原服务页面。
+访问 http://127.0.0.1:8899/ 。保持启动进程运行，按 `Ctrl+C` 停止。作品、配置和检查点保存在指定的数据目录；以后启动请继续传入同一路径。已有本机数据的用户应继续使用原来的目录，本文不执行数据迁移。
 
-本轮正常使用的数据目录为 **`D:\novel-agent\data`**。数据库、样文副本、派生内容、任务检查点和导出保存在该目录下，原始文章目录不因此变成数据库。请持续使用这个入口：换数据目录会打开另一套作品和配置，容易表现为“配置没了”。
-
-原有 `start-windows.bat` 也已指向同一启动流程，两个双击入口使用相同目录和端口。直接执行 `python run.py --open` 时，底层默认端口仍为 `8765`，默认数据目录仍由 `%LOCALAPPDATA%\NovelAgent\data` 或 `NOVEL_AGENT_DATA` 决定；日常请使用双击入口或上面的完整命令。旧数据没有自动合并或删除。
-
-运行需要 Windows 和 Python 3.11 或更高版本。应用运行使用 Python 标准库；契约测试另需 `jsonschema`。启动脚本不会下载模型或安装依赖。
+仓库保留的双击脚本来自原 Windows 环境；换电脑时建议使用以上显式路径命令。直接运行 `python run.py --open` 时默认端口为8765，默认数据目录由 `%LOCALAPPDATA%\NovelAgent\data` 或 `NOVEL_AGENT_DATA` 决定，与以上显式配置不同。
 
 ## DeepSeek 配置和“Key 怎么没了”
 
