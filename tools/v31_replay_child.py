@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 
 
-def replay(data_root: str, manifest_path: str) -> dict:
+def replay(data_root: str, manifest_path: str, *, portfolio=False) -> dict:
     from app.config import AppContext
     from app.style.service import is_development_root
     from app.story.memory import StoryMemory
@@ -24,13 +24,20 @@ def replay(data_root: str, manifest_path: str) -> dict:
         raise ValueError("Replay manifest too large")
     request=json.loads(manifest.read_text(encoding="utf-8"))
     items=request.get("requests")
-    if not isinstance(items,list) or len(items)!=2 or not all(isinstance(item,dict) for item in items):
+    if portfolio:
+        if (not str(request.get('book_id') or '').startswith('public-') or
+            not isinstance(items,list) or not 1<=len(items)<=5 or not all(isinstance(item,dict) for item in items)):
+            raise ValueError('Portfolio replay requires 1–5 recorded public chapter requests')
+        expected=set(range(1,len(items)+1))
+    else:
+        expected={1,2}
+    if not portfolio and (not isinstance(items,list) or len(items)!=2 or not all(isinstance(item,dict) for item in items)):
         raise ValueError("Replay requires exactly two recorded chapter requests")
-    if ({item.get("chapter_no") for item in items}!={1,2} or
-        len({str(item.get("request_id") or "") for item in items})!=2 or
-        len({str(item.get("job_id") or "") for item in items})!=2 or
+    if ({item.get("chapter_no") for item in items}!=expected or
+        len({str(item.get("request_id") or "") for item in items})!=len(items) or
+        len({str(item.get("job_id") or "") for item in items})!=len(items) or
         any(not item.get("request_id") or not item.get("job_id") for item in items)):
-        raise ValueError("Replay requires distinct requests/jobs for chapters 1 and 2")
+        raise ValueError("Replay requires distinct requests/jobs for every consecutive recorded chapter")
     book_id=str(request.get("book_id") or "")
     ctx=AppContext(str(root));attempts={"model":0,"worker":0}
     result={"version":"3.1","run_kind":"offline_process_replay","real_effect":False,
@@ -78,7 +85,7 @@ def replay(data_root: str, manifest_path: str) -> dict:
         result["model_call_attempts"]=attempts["model"]
         result["worker_start_attempts"]=attempts["worker"]
         result["passed"]=bool(not result.get("error") and result["baseline_matches_parent"] and
-            result["zero_added"] and len(result["chapters"])==2 and not any(attempts.values()) and
+            result["zero_added"] and len(result["chapters"])==len(items) and not any(attempts.values()) and
             all(row["same_job"] and row["same_body"] and row["idempotent"] for row in result["chapters"]))
         ctx.db.close()
     return result

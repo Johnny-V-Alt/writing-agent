@@ -1,23 +1,68 @@
-# 本地中文长篇网文写作 Agent
+# Novel Agent · 有状态小说创作工作台
 
-单机运行，SQLite 保存作品、文风版本和任务状态。用户给每章剧情方向，系统在内部规划、写作、检查和定向修订；交付一章后停下，等待下一条指引。样文学表达，不应作为新小说的人物或剧情来源。
+单机小说创作应用：用户给出章节走向，系统执行规划、写作、检查与有限修订；SQLite 保存作品、文风版本、人物与剧情记忆及任务检查点。每章交付后停止，等待作者下一条指引。
 
-## 正常启动：固定使用同一数据目录
+[源码分支](https://github.com/Johnny-V-Alt/writing-agent/tree/project-archive/novel-agent) · [章节工作流](app/story/workflow.py) · [记忆实现](app/story/memory.py) · [历史验证与失败记录](verification-report.md)
 
-在 `D:\novel-agent` 双击 **`start-novel-agent.bat`**，或执行：
+## 技术与展示重点
+
+| 能力 | 实现 |
+| --- | --- |
+| 长任务编排 | 自研持久化状态机、SQLite、检查点、有界修订与失败状态 |
+| 结构化记忆 | 正文证据定位、记忆核查、事实与否定／模态区分、章节状态更新 |
+| 文风管理 | TXT / Markdown / DOCX 样文、候选与已确认版本、场景文风映射 |
+| 模型接入 | Ollama / OpenAI 兼容 Provider；writer、verifier、style_analyzer 角色配置 |
+| 可观察性 | 阶段记录、模型资格与依赖指纹、工程回归及验收工具 |
+
+这是自研工作流项目，未使用 PraisonAI 或 LangGraph。样文用于表达参考，与新小说的人物和剧情来源分开。
+
+本系统位于 `project-archive/novel-agent`，不是 main 的轻量写作助手。当前版本完整五章验收仍未通过，实际结果见 [当前验证](docs/current-validation.md)。
+
+## 干净环境启动
 
 ```powershell
-cd D:\novel-agent
-python -X utf8 -B run.py --host 127.0.0.1 --port 8899 --data D:\novel-agent\data --open
+git clone --single-branch --branch project-archive/novel-agent https://github.com/Johnny-V-Alt/writing-agent.git
+cd writing-agent
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -B run.py --host 127.0.0.1 --port 8899 --data ./data --open
 ```
 
-访问 **http://127.0.0.1:8899/**。启动窗口保持打开；在窗口按 `Ctrl+C` 停止服务。若这套数据的服务已在运行，双击入口会直接打开原服务页面。
+Linux/macOS 使用 `.venv/bin/python`。应用核心仅依赖 Python 3.11+ 标准库；测试使用 requirements-dev.txt。数据目录可通过 `--data` 或 `NOVEL_AGENT_DATA` 配置，不依赖开发机绝对路径。Windows 凭据管理器不是跨平台能力；其他系统请使用已有环境变量凭据引用。
 
-本轮正常使用的数据目录为 **`D:\novel-agent\data`**。数据库、样文副本、派生内容、任务检查点和导出保存在该目录下，原始文章目录不因此变成数据库。请持续使用这个入口：换数据目录会打开另一套作品和配置，容易表现为“配置没了”。
+未配置真实 Provider 时显示 Mock 模式，不能把模拟输出称作真实模型效果。配置引用与凭据、私人正文、样文、SQLite 和生成报告均不得提交。API Key 输入框清空不代表凭据被删除。
 
-原有 `start-windows.bat` 也已指向同一启动流程，两个双击入口使用相同目录和端口。直接执行 `python run.py --open` 时，底层默认端口仍为 `8765`，默认数据目录仍由 `%LOCALAPPDATA%\NovelAgent\data` 或 `NOVEL_AGENT_DATA` 决定；日常请使用双击入口或上面的完整命令。旧数据没有自动合并或删除。
+## 验证与实验
 
-运行需要 Windows 和 Python 3.11 或更高版本。应用运行使用 Python 标准库；契约测试另需 `jsonschema`。启动脚本不会下载模型或安装依赖。
+```powershell
+python -B -m unittest discover -s tests -q
+python -B tools/portfolio_experiment.py --private-config-db <仅含配置引用的私有SQLite路径>
+python -B tools/portfolio_experiment.py --private-config-db <配置路径> --qualify --arms C --limit-chapters 1 --structured-thinking disabled --max-calls 40 --verifier-output-tokens 16384
+python -B tools/portfolio_experiment.py --private-config-db <已合格隔离数据目录>/novel-agent.db --repeats 1 --structured-thinking disabled --max-calls 40 --verifier-output-tokens 16384
+```
+
+第二个命令检查当前门控；第三个先真实资格验证，再做单章预检。第四个复用匹配代码/配置的真实资格，运行 A/B/C 各5章；开发组三条链均完成才运行2章留出剧情。调用仅发送公开合成故事，样文原文不在此授权中。配置源数据库只读，实验写入忽略的 `_devtest/` 和 `reports/`。数据集为 `experiments/harbor.json`，包含许可、冻结角色、时间线与逐章要求。
+
+每章调用上限由 chapter.max_calls 控制，与报告中的阶段预算分别记录。`--structured-thinking disabled` 只调整 extract/revise，核查阶段保持原配置。用 `tools/current_evidence.py <原运行报告>` 生成当前恢复快照与离线 HTML；它不会覆盖原失败报告，也不把单章恢复当成五章验收。
+
+`--verifier-output-tokens 16384` 仅显式提高隔离实验的核查输出上限，写作配置保持不变；更换配置需重新取得资格。当前 harbor-v3 明确每章日期/时段和章末归属，旧v2及其失败运行保留，两个版本不合并统计。新报告附冻结数据及评价快照，不能用之后改动的数据静默重评旧稿。
+
+A 去除跨章叙事记忆；B 仅保留近期摘要；C 使用结构化记忆。三组保留相同初始设定与关键安全检查、模型与调用预算。该实验隔离的是记忆输入，不宣称取消所有底层实体注册/版本检查。至少1次重复可用于探索，不能据此声称统计显著性；可增大 `--repeats`，随机种子仅在 Provider 真正支持时才可固定。
+
+字面探针、模型报告、人工评价分别报告。没有触发字面探针不等于语义一致；成功写出5章不等于连续性通过。未执行留出实验或作者评价时保留 NOT_RUN。
+
+生成运行结束后，运行 `python -B tools/continuity_eval.py <运行报告>` 检查预设事实锚点，再用 `python -B tools/continuity_review.py <运行报告>` 独立评审关系、时间线与物品状态矛盾；二者不替代人工阅读。结果只来自正式交付正文，事后评审不写正史。详细复现及演示命令见 docs/portfolio-demo.md。
+
+## 数据与失败边界
+
+- 正文、记忆事件、章节版本、outbox 在既有 SQLite 事务中提交；失败候选单独归档，不进入正史。
+- `memory_evidence` 保存正文哈希、章节版本、证据跨度、认知主体及原操作。证据缺失标 unknown，不冒充 active。
+- 已交付章节改写后，本章及下游派生证据失效；继续写作被显式阻断，直到可信重建。当前未提供一键自动语义重建命令。
+- 每个实际请求记录 `context_manifest`、输入/输出预留、安全余量及实际内容哈希。预算不足时保留关键约束，不能容纳则暂停。
+- 模型核查门控绑定代码、提示、配置与测试集。不得修改阈值、伪造资格或用 Mock 替换真实核查来取得成功结果。
+- 自然语言事实支持、剧情约束和高影响事件由各自独立模型阶段核查；程序词面命中仅为候选，缺覆盖或证据不足仍暂停。明确未发生的事件不产生许可，计划和梦境不能冒充现实事件。确定性章号检查与模型判断分别留证。
+
+历史 `verification-report.md` 保留原日期、版本和失败状态，不代表当前版本。当前结果见 `docs/current-validation.md`；架构、演示和求职材料见 `docs/portfolio-demo.md`。
 
 ## DeepSeek 配置和“Key 怎么没了”
 
@@ -46,31 +91,5 @@ python -X utf8 -B run.py --host 127.0.0.1 --port 8899 --data D:\novel-agent\data
 
 **开发验收不等于作者确认。** 开发用快照、模拟确认、工程测试通过或文风对照评分，都不能替代作者本人对当前版本的整体确认。向导中的“等待作者确认”应在你看过候选档案和试写后处理。未正式确认时，不应宣传“已经模仿好你的文风”或“产品已交付”。
 
-## 检查与报告
 
-```powershell
-cd D:\novel-agent
-python -W ignore::ResourceWarning -X utf8 -B -m unittest discover -s tests -q
-```
-
-工程测试覆盖契约、故障注入、授权、记忆证据、恢复和幂等行为等；它们不能替代真实样文效果、真实两章连续性和作者判断。真实测试应保留实际请求配置、输出预算、来源版本、逐项判定与失败阶段，不以重复试跑或 Mock 成稿代替修复。
-
-本轮验收资料位于 `reports\v31\`；开发过程可能存在旧版、失败或部分运行报告。**以当前依赖指纹和完整证据为准，不能仅因文件存在或任务被登记为结束就认定通过。** 部分证据可能含作品正文或必要样文片段，分享前应检查内容，不能当作公开日志上传。
-
-## 目录与使用边界
-
-```text
-app/                    应用、Provider、文风库、记忆、网页界面
- tests/                 工程测试
- tools/                 开发验收与报告工具
- data/                  当前正常使用数据目录
- reports/v31/           本轮验收资料
- _devtest/              隔离开发验证数据，不等于正式作品
- _backup/               修改前备份；不要直接覆盖当前数据
- 我的文章/              用户原始文章
- run.py                 底层启动入口
- start-novel-agent.bat   当前推荐启动入口
- start-windows.bat       保留的旧入口
-```
-
-当前为单机单用户应用。正式使用前仍需分别验证模型核查资格、文风辨识度、可读性和两章连续性；本说明不宣称这些效果已经通过，也不承诺首次成稿完美、平台流量或商业收益。
+请始终使用同一数据目录；更换目录会打开另一套作品和配置。默认启动端口与显式 `--port` 可不同，请以启动日志为准。

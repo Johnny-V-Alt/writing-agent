@@ -43,10 +43,9 @@ class AcceptanceService:
         cfg=config_for_stage(self.db,"memory_verify")
         state=self.db.get_config("acceptance_v31_state",{}) or {}
         ready=bool(self.db.get_config("v31_code_ready",False))
-        if ready:
-            qualification=current_qualification(self.db)
-        else:
-            qualification={"status":"pending","qualified":False}
+        # Engineering acceptance and model qualification are separate evidence axes.
+        # Reading an existing qualification does not mark engineering ready or start calls.
+        qualification=current_qualification(self.db)
         key_ready=bool(resolve_secret(cfg))
         label=PHASES.get(state.get("phase","setup"),state.get("phase"))
         if key_ready and state.get("phase","setup")=="setup":

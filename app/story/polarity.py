@@ -22,7 +22,7 @@ MODAL_RE = re.compile(
     r"想去|要去|要去找|要去见|要去问|要杀|要救|要拿|要交|要离开|要回)"
 )
 
-SUBJECTIVE_EPISTEMICS = {"dream", "imagination", "belief", "hearsay", "reported",
+SUBJECTIVE_EPISTEMICS = {"dream", "plan", "negation", "counterfactual", "hypothetical", "unknown", "imagination", "belief", "hearsay", "reported",
                          "subjective", "rumor", "lie", "suspicion"}
 
 

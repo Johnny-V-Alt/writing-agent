@@ -1,0 +1,42 @@
+{
+  "as_of": "2026-12-08",
+  "branch": "project-archive/novel-agent",
+  "base_commit": "4c004e6db0c446ca56dad6b285bf5cc9f557e3fb",
+  "working_changes_uncommitted": true,
+  "engineering": {
+    "status": "PASS",
+    "tests_run": 609,
+    "passed": 602,
+    "skipped": 7,
+    "skip_reasons": [
+      "历史交付报告输入未包含在公开仓库，不能伪造历史验收结果",
+      "历史私人样文不在公开仓库；合成重复与错字测试仍执行",
+      "历史私有样文未提供；合成结构测试仍执行",
+      "历史私有语料审计：公开仓库不包含私人文章和旧报告"
+    ],
+    "failures": 0,
+    "errors": 0,
+    "elapsed_seconds": 65.07800000000134,
+    "resource_warnings": 33
+  },
+  "code_manifest_sha256": "e2cdccbb461d914e4216cfbf9e8425ba162af8ff1241cc3ffbac40ee49e36a7b",
+  "portable_empty_start": "PASS",
+  "frontend_syntax": "PASS",
+  "historical_report_modified": false,
+  "real_current_qualification": "RUNNING",
+  "real_current_chapter": "FROZEN_PINNED_METADATA_RUN_PENDING",
+  "five_chapter_comparison": "NOT_COMPLETED",
+  "untouched_holdout": "NOT_RUN",
+  "human_evaluation": "NOT_RUN",
+  "author_style_claim": "NOT_EVALUATED",
+  "tracked_private_material_files": 0,
+  "literal_secret_scan": "NO_MATCH_IN_CHANGED_CODE_DOCS_FIXTURES",
+  "latest_engineering_report": "tests-pinned-metadata-20261208.json",
+  "previous_qualification": {
+    "status": "qualified",
+    "api_live_calls": 124,
+    "inputs_unchanged": true,
+    "fingerprint_scope": "before prompt.extract.v4; not current qualification"
+  },
+  "active_generation_report": "portfolio-20261208T115618002854Z.json"
+}

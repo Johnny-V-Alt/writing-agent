@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import threading
+import time
 from typing import Any
 
 from ..errors import AppError
@@ -395,13 +396,19 @@ def revise_affected_scenes(issues: Any, best_draft: dict[str, Any], *,
     reasons = []
     if report_regressed(before, after):
         reasons.append("修订后出现新的 hard；数量相同但身份不同也不接受")
+    # Delivery permits minor warnings. Do not roll back a repaired fact because
+    # a subjective style rating fluctuates; unknown remains visible, not promoted.
     lost = [dim for dim, value in (before.get("dimensions") or {}).items()
-            if value == "pass" and (after.get("dimensions") or {}).get(dim) != "pass"]
+            if value == "pass" and ((after.get("dimensions") or {}).get(dim)=="fail"
+                or (dim in ("direction","continuity","authorization","style_pov")
+                    and (after.get("dimensions") or {}).get(dim) in (None,"unknown")))]
     if lost:
         reasons.append("修订丢失已满足维度：" + ",".join(sorted(lost)))
     if reasons:
-        return _revision_result(best_draft, rounds + 1, reverted=True, status="reverted",
-                                reasons=reasons, affected=affected, report=after)
+        rejected=_revision_result(best_draft, rounds + 1, reverted=True, status="reverted",
+                                  reasons=reasons, affected=affected, report=after)
+        rejected['rejected_candidate']={**merged,'scene_drafts':updated,'report':after}
+        return rejected
     return _revision_result(best_draft, rounds + 1, reverted=False, status="accepted",
                             reasons=[], affected=affected, report=after,
                             scenes=updated, body=merged["body"], title=merged["title"])
@@ -661,6 +668,8 @@ class ChapterWorkflow:
         def save(new_state: str, extra: dict[str, Any] | None = None) -> None:
             nonlocal state
             cp.update(extra or {})
+            if new_state in ACTIVE_JOB_STATES:
+                cp['resume_state'] = new_state
             with self.db.transaction() as conn:
                 conn.execute(
                     "UPDATE jobs SET state=?, checkpoint_json=?, updated_at=? WHERE job_id=?",
@@ -769,6 +778,14 @@ class ChapterWorkflow:
             check_cancel()
             body = cp["draft"]["body"]
             title = cp["draft"]["title"]
+            from .context_trace import repair_heading
+            corrected_title=repair_heading(title,int(job["chapter_no"]))
+            if corrected_title != title:
+                self.db.audit("chapter_heading_repaired",{"job_id":job_id,"before":title,"after":corrected_title,"body_hash":sha256_text(body)},job["book_id"])
+                title=corrected_title
+                cp["draft"]["title"]=title
+                if cp.get("scene_drafts"):cp["scene_drafts"][0]["title_hint"]=title
+                self._persist_checkpoint(cp,job)
             rounds = int(job["revision_rounds_used"] or 0)
             while True:
                 if rounds > 0:
@@ -797,6 +814,13 @@ class ChapterWorkflow:
                                              "final_counts": report["counts"],
                                              "final_report_id": payload["report_id"]})
                     break
+                unknown=[key for key in ('direction','continuity','authorization')
+                         if report.get('dimensions',{}).get(key)=='unknown']
+                if unknown:
+                    cp['resume_state']='DRAFTED';self._persist_checkpoint(cp,job)
+                    raise AppError('CRITICAL_UNKNOWN',stage='check',
+                        message='关键语义核查仍无法确定，已暂停核查并保留候选；未将未知当成正文冲突修改。',
+                        detail={'dimensions':unknown,'report':payload})
                 if rounds >= 2:
                     cp["resume_state"] = "DRAFTED"
                     raise AppError("QA_BUDGET_EXHAUSTED", stage="check",
@@ -809,6 +833,10 @@ class ChapterWorkflow:
                     cp["last_revision"] = revised
                     if revised.get("reverted"):
                         cp["reverted_revision"] = True
+                        if revised.get("status") in ("unlocated","no_affected"):
+                            cp["resume_state"]="DRAFTED"
+                            raise AppError("EVIDENCE_INVALID",stage="check",message="审校问题缺少可定位的修订目标；已保留候选，未盲改正文或更新正史。",
+                                           detail={"reasons":revised.get("reason"),"report":payload})
                         continue
                     body = revised["body"]
                     title = revised["title"]
@@ -840,12 +868,14 @@ class ChapterWorkflow:
             snapshot = self.style.validate_snapshot(job["style_snapshot_id"], int(job["revocation_epoch"]), [])
             if not snapshot["valid"]:
                 cp["resume_state"] = "PLANNED"
+                self._persist_checkpoint(cp,job)
                 raise AppError("SNAPSHOT_INVALID", stage="final",
                                message=f"提交前文风快照失效：{snapshot.get('reason')}")
             reuse = self.style.check_style_reuse(book["book_id"], body)
             major_reuse = [f for f in reuse["findings"] if f["severity"] == "major"]
             if major_reuse:
                 cp["resume_state"] = "DRAFTED"
+                self._persist_checkpoint(cp,job)
                 raise AppError("QA_BUDGET_EXHAUSTED", stage="final",
                                message="定稿仍与样文存在显著复用，已保存待处理稿。",
                                detail={"reuse": major_reuse[:5]})
@@ -862,6 +892,7 @@ class ChapterWorkflow:
                     if critical or (not validated2["operations"]
                                     and not (delta.get("operations") or [])):
                         cp["resume_state"] = "FINAL_VALIDATED"
+                        self._persist_checkpoint(cp,job)
                         raise AppError("MEMORY_EVIDENCE_INVALID", stage="extract",
                                        message="记忆证据无法对应当前正文；正文未交付。",
                                        detail={"rejected": validated2["rejected"][:5]})
@@ -893,6 +924,7 @@ class ChapterWorkflow:
                 validated = revalidated
                 if validated.get("critical_unknowns"):
                     cp["resume_state"] = "FINAL_VALIDATED"
+                    self._persist_checkpoint(cp,job)
                     raise AppError("CRITICAL_UNKNOWN", stage="extract",
                                    message="定向核查后仍有关键未知项，正文未交付、未写入正史。",
                                    detail={"critical_unknowns": validated["critical_unknowns"][:5]})
@@ -900,6 +932,7 @@ class ChapterWorkflow:
             if not ops:
                 if not (delta.get("operations") or []):
                     cp["resume_state"] = "FINAL_VALIDATED"
+                    self._persist_checkpoint(cp,job)
                     raise AppError("MEMORY_EVIDENCE_INVALID", stage="extract",
                                    message="未能从最终正文抽取任何可验证事实；正文未交付。")
                 # 抽取有结果但全部无法核对：不写未验证记忆，正文照常交付。
@@ -908,7 +941,7 @@ class ChapterWorkflow:
                     "extracted": len(delta.get("operations") or []),
                     "rejected": len(validated.get("rejected") or []),
                 }, book["book_id"])
-            continuity = self._build_continuity(delta, ops)
+            continuity = self._build_continuity(delta, ops, body)
             cp["delta"] = {"operations": ops}
             cp["claim_receipts"] = [r for op in ops for r in (op.get("claim_receipts") or []) if r]
             cp["claim_hashes"] = dict(validated.get("claim_hashes") or {})
@@ -952,6 +985,7 @@ class ChapterWorkflow:
                     cp["resume_state"] = "FINAL_VALIDATED"
                 elif exc.code == "VERSION_STALE":
                     cp["resume_state"] = None
+                self._persist_checkpoint(cp,job)
                 raise
             if payload.get("dropped_operations"):
                 self.db.audit("extraction_ops_dropped", {
@@ -1383,10 +1417,20 @@ class ChapterWorkflow:
         self._budget_draft(payload, job)
         result = self._call("draft", payload, job, response_mode="text", temperature="draft")
         title, body = _split_heading(result.text)
+        if not title and int(scene_dict.get("index") or 0)<=1 and not payload.get("continuation"):
+            # The previous contract allowed an unnumbered, standalone title.
+            # Accept it only on the first scene, with no sentence/dialogue punctuation.
+            lines=result.text.strip().splitlines()
+            first=lines[0].strip() if lines else ""
+            if 0<len(first)<=30 and len(lines)>1 and not lines[1].strip() and not re.search(r"[。！？!?：:“”\"，,]",first):
+                title=f"第{job['chapter_no']}章 {first}"
+                body="\n".join(lines[1:]).strip()
         if not body:
             raise AppError("MODEL_SCHEMA_INVALID", stage="draft", message="场景正文为空")
         target = int(scene_dict.get("target_chars") or 800)
-        scene_min = max(1, int(target * 0.85))
+        # Scene proportions are planning hints, not a reason to pad a complete scene.
+        # Chapter-level counts and semantic checks remain the final delivery gate.
+        scene_min = max(1, int(target * 0.60))
         if result.finish_reason == "length":
             # 只有截断才允许同场一次续补；带已完成 beats 与状态，不生成下一场。
             completed = [r["beat"] for r in _beat_results(body, beats) if r["status"] == "met"]
@@ -1440,7 +1484,7 @@ class ChapterWorkflow:
     def _revise_scene(self, scene: dict[str, Any], body: str,
                       prompt_map: dict[str, Any], beats: list[str],
                       start_state: dict[str, Any], job: Any,
-                      findings: list[dict[str, Any]] | None = None) -> str:
+                      findings: list[dict[str, Any]] | None = None,chapter_context: str = "") -> str:
         """有界修订：只补本场未完成的变化，不请求整章继续。
 
         findings 由整章复检定位到本场时注入；未注入才用本场 beat/长度兜底。
@@ -1469,6 +1513,7 @@ class ChapterWorkflow:
                 })
         payload = {
             "body": body,
+            "context_body": chapter_context,"scene_id":scene.get('scene_id'),"scene_only":True,
             "issues": issues,
             "constraint_texts": constraint_texts,
             "must_keep": [r for r in _beat_results(body, beats) if r["status"] == "met"],
@@ -1514,7 +1559,7 @@ class ChapterWorkflow:
             beats = [str(b) for b in scene.get("required_beats") or []]
             return self._revise_scene(scene, _scene_text(draft), prompt_map, beats,
                                       start_states.get(scene_id) or {},
-                                      job, findings=findings)
+                                      job, findings=findings,chapter_context=str((cp.get('draft') or {}).get('body') or ''))
 
         def recheck(updated: list[dict[str, Any]]) -> dict[str, Any]:
             merged = assemble_chapter(updated)
@@ -1580,6 +1625,7 @@ class ChapterWorkflow:
                     "carries": scene.get("carries") or [],
                     "boundaries": scene.get("boundaries") or [],
                     "pov": scene.get("pov"),
+                    "planned_knowledge_changes": scene.get("knowledge_changes") or [],
                     "start_state": start_state,
                 }],
             },
@@ -1598,6 +1644,7 @@ class ChapterWorkflow:
             "scene_target": str(scene.get("goal") or scene.get("target") or ""),
             "scene_index": int(scene.get("index") or 0),
             "start_state": start_state,
+            "previous_body": "\n\n".join(str(s.get('body') or '') for s in cp.get('scene_drafts',[])),
             "completed_beats": [],
         }
 
@@ -1782,10 +1829,16 @@ class ChapterWorkflow:
             authorization=cp.get("auth") or {},
             chapter_policy=self.ctx.config_chapter, reuse=reuse,
         )
+        from .context_trace import title_findings
+        heading_errors=title_findings(title,int(job["chapter_no"]))
+        if heading_errors:
+            program["findings"].extend(heading_errors)
+            program["dimensions"]["format"]="fail"
         if reuse_only:
             return program
         memory = self._memory_digest(cp["bundle"])
         call = lambda stage, payload: self._call_json(stage, payload, job, temperature="check")
+        from ..providers.registry import dependency_fingerprint
         deps_hash = sha256_text(json_dumps({
             "book_id": book["book_id"],
             "brief": cp["brief"],
@@ -1794,6 +1847,7 @@ class ChapterWorkflow:
             "authorized": cp.get("authorization_types", cp.get("auth", {}).get("authorized", [])),
             "prompts": [PROMPT_VERSIONS.get(k) for k in
                         ("plot_verify", "impact_verify", "quality_review")],
+            "verification_fingerprint":dependency_fingerprint(self.db),
         }))
         cached = self._check_model_cache(book["book_id"], sha256_text(body), deps_hash)
         if cached is not None:
@@ -1815,7 +1869,8 @@ class ChapterWorkflow:
                 "description": f["explanation"],
                 "program_status": "denied" if f["severity"] == "hard" else "unknown",
                 "evidence": f.get("evidence") or [],
-            } for f in program["findings"] if f["category"] == "authorization"]
+            } for f in program["findings"] if f["category"] == "authorization"
+                and not f.get('constraint_or_memory_ids')]  # forbidden constraints belong to plot_verify
             impact = verify_impact(call, body, cp.get("auth") or {}, memory, impact_candidates)
             quality = review_quality(call, body, {
                 "brief": cp["brief"], "memory": self._quality_memory(memory),
@@ -1831,7 +1886,9 @@ class ChapterWorkflow:
                 "dimensions": {**program["dimensions"], **quality["dimensions"],
                                "authorization": impact["dimensions"]["authorization"]},
                 "findings": list(quality["findings"]),
+                "impact_events": impact['events'],
                 "constraints": [{"constraint_id": cid, "status": item["status"],
+                                 "kind":item.get('kind'),"review_basis":item.get('review_basis'),
                                  "evidence": item.get("evidence") or [],
                                  "explanation": item.get("reason") or ""}
                                 for cid, item in plot["constraints"].items()],
@@ -1865,12 +1922,13 @@ class ChapterWorkflow:
 
     def _check_model_cache(self, book_id: str, body_hash: str, deps_hash: str) -> dict[str, Any] | None:
         for row in self.db.q("SELECT payload_json FROM audit_events WHERE event_type='check_model_cache'"
-                             " AND book_id=? ORDER BY created_at DESC LIMIT 30", (book_id,)):
+                             " AND book_id=? ORDER BY rowid DESC LIMIT 30", (book_id,)):
             payload = json_loads(row["payload_json"], {})
             if payload.get("body_hash") == body_hash and payload.get("deps_hash") == deps_hash:
                 report = payload.get("model_report")
                 if isinstance(report, dict):
-                    return report
+                    dimensions=report.get("dimensions") or {}
+                    return report if all(dimensions.get(k) in ("pass","warn") for k in ("direction","continuity","authorization")) else None
         return None
 
     def _revise(self, book: Any, cp: dict[str, Any], body: str, title: str,
@@ -1912,9 +1970,16 @@ class ChapterWorkflow:
         if unknowns:
             payload["critical_unknowns_to_resolve"] = unknowns
         parsed = self._call_json("extract", payload, job, temperature="check")
-        if not isinstance(parsed.get("operations"), list):
-            raise AppError("MODEL_SCHEMA_INVALID", stage="extract", message="记忆差量缺少 operations")
-        parsed.setdefault("book_id", book["book_id"])
+        from .extraction_contract import proposal_errors
+        self.db.audit('memory_extraction_proposal',{'job_id':job['job_id'],'body_hash':sha256_text(body),'proposal':parsed},book['book_id'])
+        errors=proposal_errors(parsed,body,int(job['chapter_no']))
+        if errors:
+            if not repair:
+                return self._extract(book,cp,body,job,repair=[{'reason':'；'.join(errors),'proposal':parsed}],unknowns=unknowns)
+            raise AppError('MODEL_SCHEMA_INVALID',stage='extract',message='记忆抽取契约修复仍未通过；已保留提案，不猜测未知项类型。',detail={'errors':errors})
+        parsed.update(book_id=book['book_id'],chapter_no=int(job['chapter_no']),
+                      request_id=job['request_id'],base_memory_version=int(job['base_memory_version']),
+                      final_body_hash=sha256_text(body))
         return parsed
 
     def _receipt_dependencies(self, job: Any) -> dict[str, Any]:
@@ -1969,20 +2034,9 @@ class ChapterWorkflow:
         return list(merged.values())
 
     @staticmethod
-    def _build_continuity(delta: dict[str, Any], ops: list[dict[str, Any]]) -> dict[str, Any]:
-        note = delta.get("continuity_note") or {}
-        new_facts = [str(x) for x in (note.get("new_facts") or [])][:4]
-        state_changes = [str(x) for x in (note.get("state_changes") or [])][:3]
-        open_threads = [str(x) for x in (note.get("open_threads") or [])][:3]
-        if not new_facts:
-            new_facts = [str(op.get("after", {}).get("description", ""))[:60]
-                         for op in ops if op.get("entity_type") == "story_event"][:4]
-        if not new_facts and not state_changes and not open_threads:
-            new_facts = ["本章完成主要行动，未新增关键设定。"]
-        text_len = sum(len(x) for x in new_facts + state_changes + open_threads)
-        if text_len < 60:
-            open_threads = open_threads + ["本章留下的问题尚未解决。"]
-        return {"new_facts": new_facts, "state_changes": state_changes, "open_threads": open_threads}
+    def _build_continuity(delta: dict[str, Any], ops: list[dict[str, Any]], body: str = '') -> dict[str, Any]:
+        from .extraction_contract import continuity_from_verified
+        return continuity_from_verified(delta,ops,body)
 
     # ---------- 模型调用 ----------
     def _audit_style_consumption(self, stage: str, payload: dict[str, Any],
@@ -2048,6 +2102,8 @@ class ChapterWorkflow:
                                       **resolved.budget_record()},
                       job["book_id"])
         self._audit_style_consumption(stage, payload, resolved.messages, job)
+        from .context_trace import record
+        record(self.db,job,stage,resolved.payload,resolved)
         # 正文与记忆分开授权：携带整章 body 的阶段必须显式声明 novel_body；
         # 携带样文原文的请求必须声明 style_text 且显式要求原文许可。
         categories = ["novel_memory", "user_directive", "style_rules"]
@@ -2071,20 +2127,7 @@ class ChapterWorkflow:
             book_id=job["book_id"],
             request_id=job["request_id"],
         )
-        try:
-            allow_parallel = bool(self.ctx.config_generation.get("allow_parallel_calls"))
-            if allow_parallel:
-                result = provider.generate(req)
-            else:
-                with _GENERATION_LOCK:
-                    result = provider.generate(req)
-        except AppError:
-            raise
-        except Exception as exc:
-            raise AppError("MODEL_UNAVAILABLE", stage=stage, detail=str(exc))
-        if stage in ("memory_verify", "plot_verify", "impact_verify") and provider.provider_id != "mock":
-            from ..providers.registry import assert_response_identity
-            assert_response_identity(self.db, result)
+        result=self._invoke_provider(provider,req,job)
         fp_row = self.db.q1("SELECT provider_fingerprints_json FROM jobs WHERE job_id=?", (job["job_id"],))
         fps = set(json_loads(fp_row["provider_fingerprints_json"], []))
         fps.add(result.fingerprint)
@@ -2095,7 +2138,29 @@ class ChapterWorkflow:
             if repaired is None:
                 raise AppError("MODEL_SCHEMA_INVALID", stage=stage,
                                message="模型返回结构不合法，阶段已暂停。")
+            from .context_trace import candidate
+            candidate(self.db,job,stage,repaired,resolved.payload)
             return repaired
+        from .context_trace import candidate
+        candidate(self.db,job,stage,result,resolved.payload)
+        return result
+
+    def _invoke_provider(self,provider,request,job):
+        from .context_trace import provider_result
+        started=time.monotonic();result=None
+        try:
+            if self.ctx.config_generation.get("allow_parallel_calls"):
+                result=provider.generate(request)
+            else:
+                with _GENERATION_LOCK:result=provider.generate(request)
+            if request.stage in ("memory_verify","plot_verify","impact_verify") and provider.provider_id!="mock":
+                from ..providers.registry import assert_response_identity
+                assert_response_identity(self.db,result)
+        except Exception as exc:
+            error=exc if isinstance(exc,AppError) else AppError("MODEL_UNAVAILABLE",stage=request.stage,detail=str(exc))
+            provider_result(self.db,job,request,result=result,error=error,wall_ms=int((time.monotonic()-started)*1000))
+            raise error
+        provider_result(self.db,job,request,result=result,wall_ms=int((time.monotonic()-started)*1000))
         return result
 
     def _fit_stage_budget(self, stage: str, payload: dict[str, Any], reserve: int,
@@ -2120,11 +2185,11 @@ class ChapterWorkflow:
             elif isinstance(memory, dict) and memory.get("foreshadows"):
                 memory["foreshadows"] = []
                 reasons.append("伏笔参考已压缩")
-            elif isinstance(memory, dict) and memory.get("relevant_facts"):
+            elif isinstance(memory, dict) and len(memory.get("relevant_facts") or []) > 10:
                 memory["relevant_facts"] = memory["relevant_facts"][:10]
                 memory["facts"] = memory.get("core_facts", []) + memory["relevant_facts"]
                 reasons.append("相关事实压缩到核心项")
-            elif isinstance(memory, dict) and memory.get("recent_summaries"):
+            elif isinstance(memory, dict) and len(memory.get("recent_summaries") or []) > 1:
                 memory["recent_summaries"] = memory["recent_summaries"][-1:]
                 reasons.append("近期摘要压缩到最小")
             else:
@@ -2169,9 +2234,9 @@ class ChapterWorkflow:
             allow_raw_excerpt=original.allow_raw_excerpt,
         )
         try:
-            result = provider.generate(req)
-        except Exception:
-            return None
+            result = self._invoke_provider(provider,req,job)
+        except AppError:
+            raise  # preserve actual service/auth/privacy/identity error, not a fake JSON failure
         if result.parsed is not None and result.schema_valid:
             return result.parsed
         return None
@@ -2200,6 +2265,12 @@ class ChapterWorkflow:
             "SELECT payload_json FROM audit_events WHERE event_type='stage_budget' AND book_id=?"
             " ORDER BY created_at DESC LIMIT 40", (job["book_id"],))]
         out["stage_usage"] = [u for u in usage if u.get("job_id") == job_id]
+        manifests=[json_loads(r["payload_json"],{}) for r in self.db.q(
+            "SELECT payload_json FROM audit_events WHERE event_type='context_manifest' AND book_id=? ORDER BY rowid DESC LIMIT 60",(job["book_id"],))]
+        out["context_manifests"]=[m for m in manifests if m.get("job_id")==job_id]
+        calls=[json_loads(r["payload_json"],{}) for r in self.db.q("SELECT payload_json FROM audit_events WHERE event_type='provider_call_result' AND book_id=? ORDER BY rowid DESC LIMIT 120",(job["book_id"],))]
+        out["provider_calls"]=[r for r in calls if r.get("job_id")==job_id]
+        out["candidate_versions"]=self.db.q1("SELECT COUNT(*) AS n FROM candidate_revisions WHERE job_id=?",(job_id,))["n"]
         if job["state"] in ("COMMITTED", "DELIVERED"):
             delivery_id = cp.get("delivery_id")
             if not delivery_id:
@@ -2285,7 +2356,9 @@ class ChapterWorkflow:
             if exc.code == "CANCELLED":
                 return
             state = "PAUSED_RESOURCE" if exc.code in ("MODEL_UNAVAILABLE", "MODEL_OOM") else "NEEDS_RECOVERY"
-            if not cp.get("resume_state"):
+            if exc.code == 'VERSION_STALE':
+                cp['resume_state'] = None  # A stale canon base needs a new directive, not silent replay.
+            elif not cp.get("resume_state"):
                 cp["resume_state"] = job["state"] if job["state"] in ACTIVE_JOB_STATES else "BRIEFED"
             with self.db.transaction() as conn:
                 conn.execute("UPDATE jobs SET state=?, error_json=?, checkpoint_json=?, updated_at=? WHERE job_id=?",
@@ -2321,19 +2394,22 @@ class ChapterWorkflow:
     @staticmethod
     def _quality_memory(memory: dict[str, Any]) -> dict[str, Any]:
         """质量复查只保留连续性所需的最小集合，避免与完整事实表重复挤占窗口。"""
-        return {
-            "core_facts": list(memory.get("core_facts") or [])[:12],
+        from .context_budget import compact_memory
+        return compact_memory({
+            "core_facts": list(memory.get("core_facts") or []),
             "relevant_facts": list(memory.get("relevant_facts") or [])[:8],
             "characters": list(memory.get("characters") or [])[:6],
             "recent_summaries": list(memory.get("recent_summaries") or [])[-2:],
             "previous_chapter_no": memory.get("previous_chapter_no", 0),
             "previous_chapter_tail": str(memory.get("previous_chapter_tail") or "")[-300:],
             "foreshadows": list(memory.get("foreshadows") or [])[:6],
-        }
+            "provenance": memory.get("provenance",[]),
+        })[0]
 
     @staticmethod
     def _memory_digest(bundle: dict[str, Any]) -> dict[str, Any]:
-        return {
+        from .context_budget import compact_memory
+        return compact_memory({
             "boundaries": bundle.get("boundaries", []),
             "core_facts": bundle.get("core_facts", []),
             "relevant_facts": bundle.get("relevant_facts", []),
@@ -2348,4 +2424,5 @@ class ChapterWorkflow:
             "corrections": bundle.get("corrections", []),
             "recent_intents": bundle.get("recent_intents", []),
             "character_knowledge": bundle.get("character_knowledge", {}),
-        }
+            "provenance": bundle.get("provenance", []),
+        })[0]

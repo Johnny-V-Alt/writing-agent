@@ -14,7 +14,8 @@ a{color:var(--accent)}
 .hidden{display:none!important}
 .top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--panel);
   border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.top h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.02em}
+.top h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.02em;flex-shrink:0}
+#dataRoot{min-width:0;max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top .spacer{flex:1}
 .badge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .badge.mock{border-color:#d9a27c;background:#fdf1e7;color:#8a4a1f}
@@ -28,7 +29,7 @@ a{color:var(--accent)}
 .book-item.active{border-color:var(--accent);background:#eef4f2}
 .book-item .t{font-weight:600;font-size:13px}
 .book-item .m{color:var(--muted);font-size:12px}
-.main{padding:20px 24px 60px;max-width:1000px}
+.main{padding:20px 24px 60px;max-width:1000px;min-width:0;width:100%}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
   box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
 .card h3{margin:0 0 10px;font-size:15px}
@@ -86,3 +87,14 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 .toast.show{opacity:1;transform:none}
 .toast.bad{background:#7c3620}
 @media(max-width:860px){.layout{grid-template-columns:1fr}.side{border-right:none;border-bottom:1px solid var(--line)}}
+@media(max-width:560px){
+ .top{flex-wrap:wrap;gap:6px 10px;padding:12px 16px}
+ .top h1{flex-basis:100%;line-height:1.5}
+ .top .spacer{display:none}
+ #dataRoot{flex-basis:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:11px}
+ .main{padding:16px 16px 40px}
+ .grid2,.grid3{grid-template-columns:minmax(0,1fr)}
+ .toast{max-width:calc(100vw - 32px)}
+}
+pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+button:focus-visible,summary:focus-visible,.book-item:focus-visible{outline:2px solid var(--accent);outline-offset:3px}

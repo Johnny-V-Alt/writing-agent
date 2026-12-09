@@ -225,15 +225,16 @@ class GateRejectionTest(_Base):
     def test_changed_effective_time_invalidates_old_receipt(self) -> None:
         _, verification, receipts = self._run(label="章中")
         self.assertTrue(self._gate(verification, receipts)["valid"])
-        # 同 claim_id、同正文，仅时间标签变化 → claim_hash 必须变，旧回执不能再用
+        # 同正文仅时间变化，语义命题ID及hash都必须改变，旧回执不能再用。
         _, changed, _ = self._run(label="章末")
-        self.assertEqual(set(changed["claims"]), set(verification["claims"]))
+        # Claim identity now includes semantic content, including effective time.
+        self.assertFalse(set(changed["claims"]) & set(verification["claims"]))
         old_hash = self._claim_hashes(verification)
         new_hash = self._claim_hashes(changed)
         self.assertNotEqual(old_hash, new_hash)
         gate = self._gate(verification, receipts, claim_hashes=new_hash)
         self.assertFalse(gate["valid"], gate)
-        self.assertTrue(any("claim hash 不一致" in reason
+        self.assertTrue(any("回执主张不在当前操作" in reason
                             for p in gate["invalid"] for reason in p["reasons"]))
         self._assert_no_commit()
 

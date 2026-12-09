@@ -411,6 +411,115 @@ class RepairBehaviourTest(unittest.TestCase):
             self.assertFalse(result["valid"])
             self.assertTrue(result["errors"])
 
+    def test_resource_failure_is_recoverable_but_stale_canon_is_not_silently_rebased(self) -> None:
+        with patch.object(self.workflow,'_start'):
+            submitted=self.workflow.submit(self.book_id,'stale-canon-checkpoint','去码头找人。')
+        jid=submitted['job']['job_id']
+        self.workflow._fail(jid,AppError('MODEL_UNAVAILABLE',stage='brief'))
+        cp=json_loads(self.workflow._load(jid)['checkpoint_json'],{})
+        self.assertEqual(cp['resume_state'],'RECEIVED')
+        self.workflow._fail(jid,AppError('VERSION_STALE',stage='commit'))
+        cp=json_loads(self.workflow._load(jid)['checkpoint_json'],{})
+        self.assertIsNone(cp['resume_state'])
+        with self.assertRaises(AppError) as caught:self.workflow.resume(jid)
+        self.assertEqual(caught.exception.code,'VALIDATION_ERROR')
+
+    def test_unknown_critical_review_pauses_without_rewriting_candidate(self) -> None:
+        def unknown(book,cp,body,title,job):
+            return {'dimensions':{'direction':'unknown','continuity':'pass','authorization':'pass'},
+                    'findings':[],'body_hash':sha256_text(body),'counts':{'body_char_count':len(body)},'hard':0,'major':0}
+        with patch.object(self.workflow,'_run_checks',side_effect=unknown), \
+             patch.object(self.workflow,'_revise_scenes',side_effect=AssertionError('unknown is not a prose conflict')):
+            submitted=self.workflow.submit(self.book_id,'critical-review-unknown','去码头找人，先别揭穿。')
+            job=wait_job(self.workflow,submitted['job']['job_id'])
+        self.assertEqual(job['state'],'NEEDS_RECOVERY');self.assertEqual(job['error']['code'],'CRITICAL_UNKNOWN')
+        self.assertEqual(job['revision_rounds_used'],0)
+        self.assertEqual(self.db.q1('SELECT COUNT(*) FROM chapters WHERE book_id=?',(self.book_id,))[0],0)
+
+    def test_extraction_failure_resumes_after_final_validation_without_rechecking_prose(self) -> None:
+        with patch.object(self.workflow,'_extract',side_effect=AppError('MODEL_UNAVAILABLE',stage='extract')):
+            submitted=self.workflow.submit(self.book_id,'resume-final-checkpoint','去码头找人，先别揭穿。')
+            jid=submitted['job']['job_id'];failed=wait_job(self.workflow,jid)
+        self.assertEqual(failed['state'],'PAUSED_RESOURCE')
+        row=self.workflow._load(jid);cp=json_loads(row['checkpoint_json'],{})
+        self.assertEqual(cp['resume_state'],'FINAL_VALIDATED')
+        before_hash=sha256_text(cp['final_body']);before_revisions=row['revision_rounds_used']
+        self.assertEqual(self.db.q1('SELECT COUNT(*) FROM chapters')[0],0)
+        self.assertEqual(self.db.q1('SELECT COUNT(*) FROM memory_events')[0],0)
+        with patch.object(self.workflow,'_run_checks',side_effect=AssertionError('Final prose must not be rechecked on memory-only recovery')):
+            self.workflow.resume(jid);delivered=wait_job(self.workflow,jid)
+        self.assertEqual(delivered['state'],'DELIVERED',delivered.get('error'))
+        self.assertEqual(delivered['revision_rounds_used'],before_revisions)
+        cp2=json_loads(self.workflow._load(jid)['checkpoint_json'],{})
+        self.assertEqual(sha256_text(cp2['final_body']),before_hash)
+
+    def test_invalid_receipt_keeps_error_identity_and_recovers_from_memory_stage(self) -> None:
+        with patch('app.story.workflow.consume_receipts',return_value={'valid':False,'missing':['injected'],'invalid':[]}):
+            job=wait_job(self.workflow,self.workflow.submit(self.book_id,'bad-receipt-checkpoint','去码头找人，先别揭穿。')['job']['job_id'])
+        self.assertEqual(job['state'],'NEEDS_RECOVERY')
+        self.assertEqual(job['error']['code'],'VERIFICATION_RECEIPT_INVALID')
+        cp=json_loads(self.workflow._load(job['job_id'])['checkpoint_json'],{})
+        self.assertEqual(cp['resume_state'],'FINAL_VALIDATED')
+        self.assertEqual(self.db.q1('SELECT COUNT(*) FROM chapters')[0],0)
+        with patch.object(self.workflow,'_run_checks',side_effect=AssertionError('Receipt recovery must not redraft/review prose')):
+            self.workflow.resume(job['job_id']);recovered=wait_job(self.workflow,job['job_id'])
+        self.assertEqual(recovered['state'],'DELIVERED',recovered.get('error'))
+
+    def test_memory_validation_does_not_swallow_operational_budget_error(self) -> None:
+        self._insert_char('ch-1','陈默');body='陈默站在码头。'
+        error=AppError('QA_BUDGET_EXHAUSTED',stage='memory_verify')
+        def failed(requests):raise error
+        with self.assertRaises(AppError) as caught:self.memory.validate_delta(body,self._state_delta(body,{'location':'码头'}),verifier=failed)
+        self.assertIs(caught.exception,error)
+
+    def test_identical_state_claims_produce_one_receipt_not_duplicate_receipts(self) -> None:
+        self._insert_char('ch-1','陈默');body='陈默知道钥匙归老周保管。'
+        delta=self._state_delta(body,{'known_facts':['钥匙归老周保管','钥匙归老周保管']})
+        delta['operations'][0]['knowledge_holder']='ch-1'
+        checked=self.memory.validate_delta(body,delta,verifier=stub_verifier)
+        self.assertEqual(len(checked['operations']),1)
+        receipts=checked['operations'][0]['claim_receipts']
+        self.assertEqual(len(receipts),1);self.assertEqual(len(receipts),len(set(receipts)))
+
+    def test_repair_batch_claim_ids_cannot_overwrite_retained_receipt_hashes(self) -> None:
+        from app.story.verification import verify_claims,record_receipts,consume_receipts
+        self._insert_char('ch-1','陈默')
+        body='陈默站在码头。陈默捡起了信封。';deps={'scope':'engineering-regression'}
+        def verifier(requests):
+            self.assertEqual(len(requests),len({r['claim_id'] for r in requests}))
+            def call(stage,payload):return {'claims':[{'claim_id':c['claim_id'],'status':'supported',
+                'evidence':[{'text':body}]} for c in payload['claims']]}
+            checked=verify_claims(call,body,requests,context={'dependencies':deps})
+            record_receipts(self.db,checked,job_id='j',request_id='r',book_id=self.book_id)
+            return checked
+        first=self.memory.validate_delta(body,self._state_delta(body,{'location':'码头'}),verifier=verifier)
+        repair={'book_id':self.book_id,'operations':[{'op':'add','entity_type':'story_event','target_id':'evt',
+            'after':{'description':'陈默捡起了信封。','actors':['ch-1'],'narrative_order':1},'epistemic':'objective',
+            'evidence':[{'text':'陈默捡起了信封。'}]}]}
+        second=self.memory.validate_delta(body,repair,verifier=verifier)
+        self.assertTrue(first['operations']);self.assertTrue(second['operations'])
+        self.assertFalse(set(first['claim_hashes']) & set(second['claim_hashes']))
+        hashes={**first['claim_hashes'],**second['claim_hashes']}
+        receipts=[r for op in first['operations']+second['operations'] for r in op['claim_receipts']]
+        def consume(expected):return consume_receipts(self.db,receipts,sha256_text(body),job_id='j',request_id='r',
+            book_id=self.book_id,context={'dependencies':deps,'claim_hashes':expected})
+        self.assertTrue(consume(hashes)['valid'])
+        tampered=dict(hashes);tampered[next(iter(tampered))]='0'*64
+        self.assertFalse(consume(tampered)['valid'])
+        repeat=self.memory.validate_delta(body,self._state_delta(body,{'location':'码头'}),verifier=verifier)
+        self.assertEqual(first['claim_hashes'],repeat['claim_hashes'])
+
+    def test_typed_unknown_closes_only_after_its_operation_is_independently_supported(self) -> None:
+        self._insert_char('ch-1','陈默')
+        body='陈默站在码头。';delta=self._state_delta(body,{'location':'码头'})
+        delta['critical_unknowns']=[{'kind':'memory_evidence_ambiguity','operation_target_ids':['ch-1'],'reason':'位置需核查'}]
+        checked=self.memory.validate_delta(body,delta,verifier=stub_verifier)
+        self.assertEqual(checked['critical_unknowns'],[])
+        self.assertTrue(checked['resolved_declared_unknowns'])
+        def unknown(requests):return {'claims':{r['claim_id']:{'claim_id':r['claim_id'],'status':'unknown','evidence':[]} for r in requests}}
+        blocked=self.memory.validate_delta(body,delta,verifier=unknown)
+        self.assertTrue(blocked['critical_unknowns'])
+
     def test_critical_unknowns_block_delivery(self) -> None:
         submitted = self.workflow.submit(self.book_id, "req-unknown", "去码头找人，先别揭穿。")
         job = wait_job(self.workflow, submitted["job"]["job_id"])

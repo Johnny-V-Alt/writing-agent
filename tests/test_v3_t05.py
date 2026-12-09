@@ -18,7 +18,7 @@ from app.style.source_blocks import build_paragraph_map, compute_body_stats, par
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_DIR = ROOT / "我的文章"
-BASELINE = json.loads((ROOT / "reports" / "v3-baseline.json").read_text(encoding="utf-8"))
+BASELINE = json.loads((ROOT / "reports" / "v3-baseline.json").read_text(encoding="utf-8")) if (ROOT/"reports/v3-baseline.json").exists() else {"corpus":{"documents":[]}}
 EXPECTED_SHA = {item["filename"]: item["expected_sha256"]
                 for item in BASELINE["corpus"]["documents"]}
 
@@ -85,6 +85,7 @@ class StructureLabelTest(unittest.TestCase):
                          len([c for c in blocks[1].text if not c.isspace()]))
 
 
+@unittest.skipUnless(EXPECTED_SHA and SAMPLE_DIR.is_dir(),"历史私有样文未提供；合成结构测试仍执行")
 class RealSampleStructureTest(unittest.TestCase):
     """T05.C1：当前三文标题/落款不进 body 统计，原件哈希不变。"""
 
@@ -143,6 +144,8 @@ class PreservationTest(unittest.TestCase):
             self.assertEqual(block.span["offset_unit"], "unicode_codepoint")
 
     def test_real_repetition_and_typo_survive_parsing(self) -> None:
+        if not (SAMPLE_DIR / "我(1).docx").exists():
+            self.skipTest("历史私人样文不在公开仓库；合成重复与错字测试仍执行")
         text = parse_docx((SAMPLE_DIR / "我(1).docx").read_bytes())
         blocks = parse_source_blocks(text)
         body = "\n".join(b.text for b in blocks if b.kind == "body")

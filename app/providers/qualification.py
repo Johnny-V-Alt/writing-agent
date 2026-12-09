@@ -15,7 +15,7 @@ from ..story.verification import verify_claims, verify_impact, verify_plot
 from ..util import count_unicode_nonspace, json_dumps, sha256_text
 
 PROMPT_CONTRACT_VERSION = (f"claim.{CONTRACT_VERSION}/prompt.memory_verify.v1/"
-                           "prompt.plot_verify.v1/prompt.impact_verify.v1")
+                           "prompt.plot_verify.v1/prompt.impact_verify.v2")
 POSITIVE_FOR_KIND = {"memory": "supported", "plot": "met", "authorization": "allow"}
 IMPACT_TO_CONTRACT = {"authorized": "allow", "denied": "deny"}
 GATE = {

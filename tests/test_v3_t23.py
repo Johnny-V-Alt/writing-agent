@@ -230,6 +230,8 @@ def _load_evidence() -> dict[str, Any]:
 class DeliveryReportTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        if not RESULTS.exists():
+            raise unittest.SkipTest("历史交付报告输入未包含在公开仓库，不能伪造历史验收结果")
         global REPORT_PATH
         original_report_path = REPORT_PATH
         temporary_report = tempfile.TemporaryDirectory(prefix="novel-agent-t23-")

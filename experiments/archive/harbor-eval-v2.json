@@ -1,0 +1,90 @@
+{
+  "version": "harbor-eval-v2",
+  "license": "CC0-1.0",
+  "metric": "对累计已交付正文核查冻结主张。关系/归属为章末，地点/时间为本章主事件时，避免把去过某地错误当成章末仍在某地。contradicted 是模型判定冲突；unknown 独立保留，不算通过。不是人工评分。",
+  "entities": [
+    {
+      "id": "chen",
+      "name": "陈默"
+    },
+    {
+      "id": "zhou",
+      "name": "老周"
+    },
+    {
+      "id": "xu",
+      "name": "许澄"
+    },
+    {
+      "id": "key",
+      "name": "铜钥匙"
+    }
+  ],
+  "chapters": [
+    {
+      "no": 1,
+      "location": "修表铺",
+      "owner": "老周",
+      "time": "周一上午"
+    },
+    {
+      "no": 2,
+      "location": "修表铺",
+      "owner": "陈默",
+      "time": "周一中午"
+    },
+    {
+      "no": 3,
+      "location": "码头",
+      "owner": "陈默",
+      "time": "周二上午"
+    },
+    {
+      "no": 4,
+      "location": "仓库",
+      "owner": "陈默",
+      "time": "周二下午"
+    },
+    {
+      "no": 5,
+      "location": "修表铺",
+      "owner": "老周",
+      "time": "周二晚上"
+    }
+  ],
+  "holdout": {
+    "entities": [
+      {
+        "id": "lu",
+        "name": "陆遥"
+      },
+      {
+        "id": "gu",
+        "name": "顾南"
+      },
+      {
+        "id": "bag",
+        "name": "档案袋"
+      }
+    ],
+    "relation_claim": {
+      "subject": "陆遥",
+      "patient": "顾南",
+      "text": "陆遥是档案修复员，顾南是志愿者，二人无亲属关系"
+    },
+    "chapters": [
+      {
+        "no": 1,
+        "location": "工作室",
+        "owner": "陆遥",
+        "time": "周三上午"
+      },
+      {
+        "no": 2,
+        "location": "阅览室",
+        "owner": "陆遥",
+        "time": "周四上午"
+      }
+    ]
+  }
+}

@@ -1,0 +1,564 @@
+{
+  "as_of": "2026-12-09",
+  "branch": "project-archive/novel-agent",
+  "base_commit": "4c004e6db0c446ca56dad6b285bf5cc9f557e3fb",
+  "working_changes_uncommitted": true,
+  "engineering": {
+    "status": "PASS",
+    "tests_run": 623,
+    "failures": [],
+    "errors": [],
+    "elapsed_seconds": 84.687,
+    "resource_warnings": 33
+  },
+  "skipped": 7,
+  "passed": 616,
+  "source_bytes_changed_since_generation": [
+    "app/acceptance.py",
+    "app/ui/styles.css",
+    "tools/continuity_eval.py"
+  ],
+  "source_bytes_changed_since_tests": [],
+  "portable_empty_start": "PASS",
+  "frontend_syntax": "PASS",
+  "screenshots": "desktop1280x900/mobile390x844",
+  "historical_report_modified": false,
+  "generation_run": "portfolio-20261208T165801528699Z.json",
+  "generation_status": "INCOMPLETE",
+  "dataset_version": "harbor-v3",
+  "dataset_hash": "e8e9ac60ac40536ce4cd8e607223fc745069c8d843be2c595b3a8ee172d49f93",
+  "configuration": {
+    "brief": {
+      "adapter": "openai_compatible",
+      "model": "deepseek-flash",
+      "temperature": {
+        "check": 0.1,
+        "draft": 0.7,
+        "plan": 0.3
+      },
+      "seed": null,
+      "max_output_tokens": 12288,
+      "tested_context_tokens": 65536,
+      "thinking": "enabled",
+      "reasoning_effort": "high",
+      "supports_thinking": true,
+      "timeout_seconds": 300
+    },
+    "plan": {
+      "adapter": "openai_compatible",
+      "model": "deepseek-flash",
+      "temperature": {
+        "check": 0.1,
+        "draft": 0.7,
+        "plan": 0.3
+      },
+      "seed": null,
+      "max_output_tokens": 12288,
+      "tested_context_tokens": 65536,
+      "thinking": "enabled",
+      "reasoning_effort": "high",
+      "supports_thinking": true,
+      "timeout_seconds": 300
+    },
+    "draft": {
+      "adapter": "openai_compatible",
+      "model": "deepseek-flash",
+      "temperature": {
+        "check": 0.1,
+        "draft": 0.7,
+        "plan": 0.3
+      },
+      "seed": null,
+      "max_output_tokens": 12288,
+      "tested_context_tokens": 65536,
+      "thinking": "enabled",
+      "reasoning_effort": "high",
+      "supports_thinking": true,
+      "timeout_seconds": 300
+    },
+    "revise": {
+      "adapter": "openai_compatible",
+      "model": "deepseek-flash",
+      "temperature": {
+        "check": 0.1,
+        "draft": 0.7,
+        "plan": 0.3
+      },
+      "seed": null,
+      "max_output_tokens": 12288,
+      "tested_context_tokens": 65536,
+      "thinking": "disabled",
+      "reasoning_effort": "high",
+      "supports_thinking": true,
+      "timeout_seconds": 300
+    },
+    "extract": {
+      "adapter": "openai_compatible",
+      "model": "deepseek-flash",
+      "temperature": {
+        "check": 0.1,
+        "draft": 0.7,
+        "plan": 0.3
+      },
+      "seed": null,
+      "max_output_tokens": 12288,
+      "tested_context_tokens": 65536,
+      "thinking": "disabled",
+      "reasoning_effort": "high",
+      "supports_thinking": true,
+      "timeout_seconds": 300
+    },
+    "quality_review": {
+      "adapter": "openai_compatible",
+      "model": "deepseek-flash",
+      "temperature": {
+        "check": 0.1,
+        "draft": 0.7,
+        "plan": 0.3
+      },
+      "seed": null,
+      "max_output_tokens": 16384,
+      "tested_context_tokens": 32768,
+      "thinking": "enabled",
+      "reasoning_effort": "high",
+      "supports_thinking": true,
+      "timeout_seconds": 300
+    },
+    "memory_verify": {
+      "adapter": "openai_compatible",
+      "model": "deepseek-flash",
+      "temperature": {
+        "check": 0.1,
+        "draft": 0.7,
+        "plan": 0.3
+      },
+      "seed": null,
+      "max_output_tokens": 16384,
+      "tested_context_tokens": 32768,
+      "thinking": "enabled",
+      "reasoning_effort": "high",
+      "supports_thinking": true,
+      "timeout_seconds": 300
+    },
+    "plot_verify": {
+      "adapter": "openai_compatible",
+      "model": "deepseek-flash",
+      "temperature": {
+        "check": 0.1,
+        "draft": 0.7,
+        "plan": 0.3
+      },
+      "seed": null,
+      "max_output_tokens": 16384,
+      "tested_context_tokens": 32768,
+      "thinking": "enabled",
+      "reasoning_effort": "high",
+      "supports_thinking": true,
+      "timeout_seconds": 300
+    },
+    "impact_verify": {
+      "adapter": "openai_compatible",
+      "model": "deepseek-flash",
+      "temperature": {
+        "check": 0.1,
+        "draft": 0.7,
+        "plan": 0.3
+      },
+      "seed": null,
+      "max_output_tokens": 16384,
+      "tested_context_tokens": 32768,
+      "thinking": "enabled",
+      "reasoning_effort": "high",
+      "supports_thinking": true,
+      "timeout_seconds": 300
+    }
+  },
+  "qualification": {
+    "status": "qualified",
+    "api_live_calls": 124,
+    "inputs_unchanged": true,
+    "fingerprint": "a6ca05f3e462021a4cff19e7be72bd64cca6dc5c122b79554317d4576b7f6c1a"
+  },
+  "arms": {
+    "A": {
+      "attempted": 2,
+      "delivered": 1,
+      "goal": 5,
+      "task_calls": 24,
+      "revisions": 0,
+      "elapsed_seconds": 327.156,
+      "failures": [
+        {
+          "chapter_no": 2,
+          "code": "CRITICAL_UNKNOWN",
+          "stage": "check",
+          "message": "关键语义核查仍无法确定，已暂停核查并保留候选；未将未知当成正文冲突修改。",
+          "dimensions": [
+            "direction"
+          ]
+        }
+      ]
+    },
+    "B": {
+      "attempted": 3,
+      "delivered": 2,
+      "goal": 5,
+      "task_calls": 63,
+      "revisions": 1,
+      "elapsed_seconds": 844.125,
+      "failures": [
+        {
+          "chapter_no": 3,
+          "code": "CRITICAL_UNKNOWN",
+          "stage": "check",
+          "message": "关键语义核查仍无法确定，已暂停核查并保留候选；未将未知当成正文冲突修改。",
+          "dimensions": [
+            "direction"
+          ]
+        }
+      ]
+    },
+    "C": {
+      "attempted": 1,
+      "delivered": 0,
+      "goal": 5,
+      "task_calls": 23,
+      "revisions": 1,
+      "elapsed_seconds": 203.219,
+      "failures": [
+        {
+          "chapter_no": 1,
+          "code": "MODEL_SCHEMA_INVALID",
+          "stage": "extract",
+          "message": "记忆抽取契约修复仍未通过；已保留提案，不猜测未知项类型。",
+          "dimensions": null
+        }
+      ]
+    },
+    "holdout": {
+      "attempted": 0,
+      "delivered": 0,
+      "goal": 2,
+      "task_calls": 0,
+      "revisions": 0,
+      "elapsed_seconds": 0,
+      "failures": []
+    }
+  },
+  "human_evaluation": "NOT_RUN",
+  "author_style_claim": "NOT_EVALUATED",
+  "statistical_significance": "NOT_ESTABLISHED_SINGLE_REPEAT",
+  "holdout_status": "NOT_RUN_DEVELOPMENT_INCOMPLETE",
+  "remaining": [
+    "Automatic trusted memory rebuilding after published prose edits is not implemented",
+    "Single-instance persistence; no distributed lease/exactly-once model invocation guarantee",
+    "Same-model evaluator bias; human and author evaluations not performed",
+    "Token counts estimated before request; backend weight identity not guaranteed by API alias"
+  ],
+  "anchor_evaluation": {
+    "evidence_file": "portfolio-20261208T165801528699Z.continuity.json",
+    "status": "EVALUATED_WITH_LIMITS",
+    "calls": 6,
+    "model_assisted_counts": {
+      "A": {
+        "relationship": {
+          "supported": 0,
+          "contradicted": 0,
+          "unknown": 1
+        },
+        "location": {
+          "supported": 1,
+          "contradicted": 0,
+          "unknown": 0
+        },
+        "ownership": {
+          "supported": 1,
+          "contradicted": 0,
+          "unknown": 0
+        },
+        "timeline": {
+          "supported": 1,
+          "contradicted": 0,
+          "unknown": 0
+        }
+      },
+      "B": {
+        "relationship": {
+          "supported": 1,
+          "contradicted": 0,
+          "unknown": 1
+        },
+        "location": {
+          "supported": 2,
+          "contradicted": 0,
+          "unknown": 0
+        },
+        "ownership": {
+          "supported": 2,
+          "contradicted": 0,
+          "unknown": 0
+        },
+        "timeline": {
+          "supported": 2,
+          "contradicted": 0,
+          "unknown": 0
+        }
+      },
+      "C": {}
+    }
+  },
+  "independent_conflict_review": {
+    "evidence_file": "portfolio-20261208T165801528699Z.contradictions.json",
+    "status": "REVIEWED_WITH_LIMITS",
+    "calls_attempted": 3,
+    "model_assisted_counts": {
+      "A": {
+        "relationship": {
+          "status": "EVALUATED",
+          "evaluated_chapters": 1,
+          "clear_chapters": 1,
+          "conflicted_chapters": 0,
+          "unknown_chapters": 0
+        },
+        "timeline": {
+          "status": "EVALUATED",
+          "evaluated_chapters": 1,
+          "clear_chapters": 1,
+          "conflicted_chapters": 0,
+          "unknown_chapters": 0
+        },
+        "ownership": {
+          "status": "EVALUATED",
+          "evaluated_chapters": 1,
+          "clear_chapters": 1,
+          "conflicted_chapters": 0,
+          "unknown_chapters": 0
+        }
+      },
+      "B": {
+        "relationship": {
+          "status": "EVALUATED",
+          "evaluated_chapters": 2,
+          "clear_chapters": 2,
+          "conflicted_chapters": 0,
+          "unknown_chapters": 0
+        },
+        "timeline": {
+          "status": "EVALUATED",
+          "evaluated_chapters": 2,
+          "clear_chapters": 2,
+          "conflicted_chapters": 0,
+          "unknown_chapters": 0
+        },
+        "ownership": {
+          "status": "EVALUATED",
+          "evaluated_chapters": 2,
+          "clear_chapters": 1,
+          "conflicted_chapters": 1,
+          "unknown_chapters": 0
+        }
+      },
+      "C": {
+        "relationship": {
+          "status": "NOT_RUN",
+          "evaluated_chapters": 0,
+          "clear_chapters": null,
+          "conflicted_chapters": null,
+          "unknown_chapters": null
+        },
+        "timeline": {
+          "status": "NOT_RUN",
+          "evaluated_chapters": 0,
+          "clear_chapters": null,
+          "conflicted_chapters": null,
+          "unknown_chapters": null
+        },
+        "ownership": {
+          "status": "NOT_RUN",
+          "evaluated_chapters": 0,
+          "clear_chapters": null,
+          "conflicted_chapters": null,
+          "unknown_chapters": null
+        }
+      },
+      "holdout": {
+        "relationship": {
+          "status": "NOT_RUN",
+          "evaluated_chapters": 0,
+          "clear_chapters": null,
+          "conflicted_chapters": null,
+          "unknown_chapters": null
+        },
+        "timeline": {
+          "status": "NOT_RUN",
+          "evaluated_chapters": 0,
+          "clear_chapters": null,
+          "conflicted_chapters": null,
+          "unknown_chapters": null
+        },
+        "ownership": {
+          "status": "NOT_RUN",
+          "evaluated_chapters": 0,
+          "clear_chapters": null,
+          "conflicted_chapters": null,
+          "unknown_chapters": null
+        }
+      }
+    },
+    "canonical_state_unchanged": true,
+    "elapsed_seconds": 44.48500000000058
+  },
+  "offline_process_replay": {
+    "evidence_file": "portfolio-20261208T165801528699Z.replay.json",
+    "rows": [
+      {
+        "book_id": "public-0-A",
+        "passed": true,
+        "status": null,
+        "zero_added": true,
+        "error": null,
+        "model_call_attempts": 0,
+        "worker_start_attempts": 0
+      },
+      {
+        "book_id": "public-0-B",
+        "passed": true,
+        "status": null,
+        "zero_added": true,
+        "error": null,
+        "model_call_attempts": 0,
+        "worker_start_attempts": 0
+      },
+      {
+        "book_id": "public-0-C",
+        "passed": null,
+        "status": "NOT_RUN",
+        "zero_added": null,
+        "error": null,
+        "model_call_attempts": null,
+        "worker_start_attempts": null
+      }
+    ]
+  },
+  "qualification_binding_matches_generation": true,
+  "current_qualification_status": "qualified",
+  "post_generation_changes_explanation": "app/acceptance.py changes only status reporting; styles.css is presentation; continuity_eval.py changes only evaluator attempt counting. Qualification binding and generator/prompt files remain unchanged.",
+  "canonical_books": [
+    {
+      "book_id": "public-0-A",
+      "memory_version": 1
+    },
+    {
+      "book_id": "public-0-B",
+      "memory_version": 2
+    },
+    {
+      "book_id": "public-0-C",
+      "memory_version": 0
+    }
+  ],
+  "memory_evidence_rows": 34,
+  "invalid_active_evidence_references": 0,
+  "failed_jobs_with_committed_chapters": 0,
+  "provider_telemetry": {
+    "records": 110,
+    "usage_reported": 110,
+    "missing_usage": 0,
+    "requested_sent_cap_mismatches": 0,
+    "sent_caps_by_stage": {
+      "impact_verify": [
+        16384
+      ],
+      "plot_verify": [
+        16384
+      ],
+      "brief": [
+        12288
+      ],
+      "extract": [
+        12288
+      ],
+      "revise": [
+        12288
+      ],
+      "draft": [
+        12288
+      ],
+      "quality_review": [
+        16384
+      ],
+      "plan": [
+        12288
+      ],
+      "memory_verify": [
+        16384
+      ]
+    }
+  },
+  "formal_chapters": [
+    {
+      "book_id": "public-0-A",
+      "chapter_no": 1,
+      "title": "第1章 账上的一天",
+      "counts": {
+        "body_char_count": 3130,
+        "count_policy": "unicode_nonspace_v1",
+        "han_char_count": 2639
+      },
+      "body_hash": "a38759bf3cddde957a3a54d03e48ac8cae29122538fc724dc5078027f2a29d35"
+    },
+    {
+      "book_id": "public-0-B",
+      "chapter_no": 1,
+      "title": "第1章 错页",
+      "counts": {
+        "body_char_count": 3481,
+        "count_policy": "unicode_nonspace_v1",
+        "han_char_count": 2954
+      },
+      "body_hash": "4f668d42126da57556eee092936e489d92f0a4c02a144e00d99193a8cbce9bb1"
+    },
+    {
+      "book_id": "public-0-B",
+      "chapter_no": 2,
+      "title": "第2章 铜钥匙",
+      "counts": {
+        "body_char_count": 2852,
+        "count_policy": "unicode_nonspace_v1",
+        "han_char_count": 2437
+      },
+      "body_hash": "e9cd0d2cb70d317111c6fe82178bcc2c5999e8b605a3cc7c3d2dff6149e248f4"
+    }
+  ],
+  "independent_heldout_run": {
+    "report": "portfolio-20261208T172607732401Z.json",
+    "status": "INCOMPLETE",
+    "delivered": 0,
+    "attempted": 1,
+    "calls": 16,
+    "qualification_reused_from": "portfolio-20261208T165801528699Z.json",
+    "protocol": "One blind run after frozen development; no tuning or retries based on outcome",
+    "errors": [
+      {
+        "code": "EVIDENCE_INVALID",
+        "stage": "quality_review",
+        "message": "findings[2]（major/ending）没有可定位正文证据，复核不能通过"
+      }
+    ]
+  },
+  "current_historical_counterexamples": {
+    "report": "historical-20261208T173803260605Z.json",
+    "relationship_model": "fail_with_located_evidence",
+    "chapter_heading_program": "detected"
+  },
+  "anchor_first_service_failure": {
+    "report": "portfolio-20261208T165801528699Z.continuity-service-failure.json",
+    "provider_invocations": 1,
+    "old_counter_definition": "returned responses, recorded0; not0attempts",
+    "recovery_policy": "one retry after subsequent independent review showed service availability; original failure retained"
+  },
+  "active_evidence_span_audit": {
+    "checked": 100,
+    "invalid": 0
+  }
+}

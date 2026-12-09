@@ -23,7 +23,7 @@ from ..util import (
     now_iso,
     sha256_text,
 )
-from .claims_v3 import (CONTRACT_VERSION, TIME_SCOPES, ClaimSchemaInvalid, serialize_claim,
+from .claims_v3 import (CONTRACT_VERSION, TIME_SCOPES, REQUIRED_CLAIM_KEYS, ClaimSchemaInvalid, serialize_claim,
                         validate_claim)
 from .polarity import MODAL_RE, NEGATION_RE, SUBJECTIVE_EPISTEMICS, affirmed, disaffirmed, occurrences
 from .semantics import EVENT_ACTIONS, claim_verdict
@@ -268,6 +268,8 @@ class StoryMemory:
     def retrieve_bundle(self, book: dict[str, Any], brief: dict[str, Any],
                         user_text: str = "") -> dict[str, Any]:
         book_id = book["book_id"]
+        from .provenance import require_current
+        require_current(self.db,book_id)
         boundaries = [b["instruction"] for b in self.db.q(
             "SELECT instruction FROM boundaries WHERE book_id=? AND active=1", (book_id,))]
         names = self._mentioned_names(book_id, user_text)
@@ -364,11 +366,19 @@ class StoryMemory:
             holder = row["name"]
             knowledge[holder] = {
                 "character_id": row["character_id"],
-                "known_event_ids": [e["event_id"] for e in relevant_events
-                                    if holder in (e.get("actors") or [])],
+                # Participation is not proof of awareness (asleep, deceived, or absent from a disclosure).
+                "known_event_ids": json_loads(row["state_json"], {}).get("known_event_ids", []),
                 "known_fact_ids": [f["fact_id"] for f in facts
                                    if f.get("knowledge_holder") in (holder, row["character_id"])],
             }
+        from .provenance import evidence_view
+        evidence_rows=evidence_view(self.db,book_id)
+        matched_ids={c["character_id"] for c in characters}
+        evidence_rows=[r for r in evidence_rows if r["subject"] in matched_ids
+                       or any(term in r["value_json"] for term in terms)]
+        provenance=[{k:r[k] for k in ("memory_id","chapter_id","chapter_revision","body_hash","kind","subject","predicate","epistemic","holder","evidence")}
+                    | {"value":json_loads(r["value_json"],{}),"effective_time":json_loads(r["time_json"],{})}
+                    for r in evidence_rows[-20:]]
         return {
             "boundaries": boundaries,
             "core_facts": core_facts,
@@ -384,6 +394,7 @@ class StoryMemory:
             "corrections": corrections,
             "recent_intents": intents,
             "character_knowledge": knowledge,
+            "provenance": provenance,
             "memory_version": book["memory_version"],
         }
 
@@ -849,7 +860,8 @@ class StoryMemory:
         name_to_id = name_to_id or {}
         aliases_by_id = aliases_by_id or {}
         epistemic = str(op.get("epistemic") or "objective")
-        holder = op.get("knowledge_holder")
+        holder = op.get("knowledge_holder") or after.get("knowledge_holder")
+        holder = name_to_id.get(holder,holder) if holder else None
         specs: list[dict[str, Any]] = []
         raw_time = op.get("effective_at") if isinstance(op.get("effective_at"), dict) else {}
         chapter_no = int(raw_time.get("chapter_no") or raw_time.get("chapter_order")
@@ -907,10 +919,10 @@ class StoryMemory:
             for key, value in payload.items():
                 flatten(str(key), value)
         elif entity == "canon_fact":
-            predicate = str(row["predicate"]) if row is not None else str(op.get("predicate") or "fact")
-            subject_id = str(row["subject_id"]) if row is not None else str(op.get("subject_id") or "")
+            predicate = str(row["predicate"]) if row is not None else str(after.get("predicate") or op.get("predicate") or "fact")
+            subject_id = str(row["subject_id"]) if row is not None else str(after.get("subject_id") or op.get("subject_id") or "")
             flatten(predicate, after.get("value", after), subject_id=subject_id,
-                    subject=("本书" if subject_id == "book" else ""))
+                    subject=("本书" if subject_id == "book" else str(after.get("subject_name") or subject_name)))
         elif entity == "story_event":
             actors = [self._actor_name(a) for a in (after.get("actors") or op.get("actors") or [])]
             actors = [a for a in actors if a]
@@ -946,6 +958,9 @@ class StoryMemory:
         book_id = str(delta.get("book_id") or "")
         char_rows = self.db.q("SELECT character_id,name,aliases_json FROM character_states WHERE book_id=?",
                               (book_id,)) if book_id else []
+        if book_id:
+            registered={r["character_id"] for r in char_rows}
+            char_rows=list(char_rows)+[r for r in self.db.q("SELECT entity_id AS character_id,name,aliases_json FROM story_entities WHERE book_id=? AND status='active'",(book_id,)) if r["character_id"] not in registered]
         id_to_name: dict[str, str] = {}
         name_to_id: dict[str, str] = {}
         aliases_by_id: dict[str, list[str]] = {}
@@ -1049,15 +1064,27 @@ class StoryMemory:
                 after = {field: text_value}
             evidence_text = "".join(body[s["start"]:s["end"]] for s in located)
             epistemic = str(op.get("epistemic") or "objective")
+            if entity=="canon_fact":
+                conflicts=[key for key in ("subject_id","predicate","knowledge_holder")
+                           if key in op and key in after and op[key]!=after[key]]
+                if row is not None:
+                    conflicts += [key for key in ("subject_id","predicate") if key in after and after[key]!=row[key]]
+                if conflicts:
+                    rejected.append({"reason":"事实主体/属性元数据不一致，不能覆盖另一条事实："+",".join(conflicts),"op":op})
+                    continue
             if entity == "character_state" and epistemic in SUBJECTIVE_EPISTEMICS:
                 rejected.append({"reason": "梦/传闻/主观认知差量不得写入现实角色状态；"
                                           "应作为带 holder 的认知事实", "op": op})
                 continue
+            if (entity == "canon_fact" and row is not None and row["epistemic"] == "objective"
+                    and epistemic != "objective"):
+                rejected.append({"reason": "认知/计划/否定事实不能覆盖已有客观事实；应另建带认知层级的事实", "op": op})
+                continue
             if entity == "character_state":
                 subject_name = str(row["name"]) if row is not None else str(op.get("subject_name") or "")
             elif entity == "canon_fact":
-                subject_id = str(row["subject_id"]) if row is not None else str(op.get("subject_id") or "")
-                subject_name = id_to_name.get(subject_id, "" if subject_id == "book" else subject_id)
+                subject_id = str(row["subject_id"]) if row is not None else str(after.get("subject_id") or op.get("subject_id") or "")
+                subject_name = id_to_name.get(subject_id, "" if subject_id == "book" else str(after.get("subject_name") or op.get("subject_name") or subject_id))
             else:
                 subject_name = self._actor_name(op.get("subject_name"))
             claims = self._delta_claim_specs(entity, op, after, subject_name, row, id_to_name,
@@ -1110,7 +1137,7 @@ class StoryMemory:
             prepared_op.setdefault("epistemic", "objective")
             raw_time = prepared_op.get("effective_at") if isinstance(prepared_op.get("effective_at"), dict) else {}
             prepared_op["effective_at"] = {
-                "chapter_no": int(raw_time.get("chapter_no") or raw_time.get("chapter_order") or 0),
+                "chapter_no": int(raw_time.get("chapter_no") or raw_time.get("chapter_order") or claim_context["chapter_no"]),
                 "scene_order": int(raw_time.get("scene_order") or 0),
                 "sequence": int(raw_time.get("sequence") or 0),
                 "story_time_label": raw_time.get("story_time_label"),
@@ -1123,10 +1150,16 @@ class StoryMemory:
             prepared.append(prepared_op)
         result = self._finalize_prepared(body, prepared, rejected, verifier)
         # 模型抽取阶段自报的关键未知项同样阻断：定向核查后仍自报则视为未解决。
-        declared = [{"unknown_id": f"declared-{i + 1}", "reason": (u.get("reason") if isinstance(u, dict)
-                                                                  else str(u)),
-                     "source": "model", **(u if isinstance(u, dict) else {})}
+        declared = [{**(u if isinstance(u, dict) else {}),"unknown_id": f"declared-{i + 1}",
+                     "reason": (u.get("reason") if isinstance(u, dict) else str(u)),"source": "model"}
                     for i, u in enumerate(delta.get("critical_unknowns") or []) if u]
+        from .extraction_contract import uncertainty_satisfied
+        resolved=[u for u in declared if uncertainty_satisfied(u,result['operations'])]
+        if resolved:
+            self.db.audit('extraction_uncertainty_resolved',{'body_hash':sha256_text(body),
+                'unknowns':resolved,'basis':'Referenced operations independently supported; no mystery answer inferred'},book_id)
+        result['resolved_declared_unknowns']=resolved
+        declared=[u for u in declared if u not in resolved]
         result["critical_unknowns"] = declared + list(result.get("critical_unknowns") or [])
         if required_unknowns:
             result["critical_unknowns"] = self._merge_required_unknowns(
@@ -1147,6 +1180,9 @@ class StoryMemory:
         out = list(result.get("critical_unknowns") or [])
         for raw in required:
             entry = dict(raw) if isinstance(raw, dict) else {"unknown_id": str(raw), "reason": str(raw)}
+            from .extraction_contract import uncertainty_satisfied
+            if uncertainty_satisfied(entry,result.get('operations') or []):
+                continue
             uid = str(entry.get("unknown_id") or "")
             resolution = by_id.get(uid)
             problem = ""
@@ -1167,6 +1203,7 @@ class StoryMemory:
                            verifier: Any | None) -> dict[str, Any]:
         """把独立核查结果并入操作；缺结果、缺覆盖或非 supported 一律拒绝（fail closed）。"""
         requests: list[dict[str, Any]] = []
+        request_ids: set[str] = set()
         invalid: set[int] = set()
         for index, op in enumerate(prepared, start=1):
             payloads: list[tuple[dict[str, Any], dict[str, Any]]] = []
@@ -1195,7 +1232,12 @@ class StoryMemory:
                     "source_operation": source,
                 }
                 try:
-                    payloads.append((serialize_claim(validate_claim(data)), candidate))
+                    payload=serialize_claim(validate_claim(data))
+                    # Content-addressed IDs prevent independent extraction/repair batches
+                    # from reusing ordinal cl-1-1 for different semantic claims.
+                    payload['claim_id']='cl-'+sha256_text(json_dumps({k:v for k,v in payload.items() if k!='claim_id'}))[:24]
+                    candidate['claim_id']=payload['claim_id']
+                    payloads.append((payload, candidate))
                 except ClaimSchemaInvalid as exc:
                     invalid.add(index)
                     rejected.append({"reason": f"{exc.code}: {exc.path} {exc.message}",
@@ -1203,6 +1245,9 @@ class StoryMemory:
                     payloads = []
                     break
             for payload, candidate in payloads:
+                if payload['claim_id'] in request_ids:
+                    continue  # Identical claims inside one operation need one independent verdict.
+                request_ids.add(payload['claim_id'])
                 requests.append({
                     **payload,
                     "entities": op.get("_entities") or [],
@@ -1210,6 +1255,7 @@ class StoryMemory:
                     "candidate_reason": candidate.get("candidate_reason"),
                     "candidate_evidence": candidate.get("program_evidence") or [],
                 })
+            op['_claims']=list({c['claim_id']:c for c in op['_claims']}.values())
         critical_unknowns: list[Any] = []
         if verifier is None:
             for op in prepared:
@@ -1223,6 +1269,8 @@ class StoryMemory:
             return {"operations": [], "rejected": rejected, "critical_unknowns": []}
         try:
             verdicts = verifier(requests) or {}
+        except AppError:
+            raise
         except Exception:
             verdicts = {}  # 核查通道故障一律按未覆盖处理，fail closed
         results = verdicts.get("claims") if isinstance(verdicts, dict) else None
@@ -1271,6 +1319,10 @@ class StoryMemory:
                 continue
             final = self._public_op(op)
             final["validation"] = "verified"
+            ids = {c["claim_id"] for c in op["_claims"]}
+            final["verified_claims"] = [{k: v for k, v in request.items()
+                                         if k in REQUIRED_CLAIM_KEYS}
+                                        for request in requests if request["claim_id"] in ids]
             final["claims"] = [{"claim_id": c["claim_id"],
                                 "status": results[str(c["claim_id"])]["status"],
                                 "receipt_id": results[str(c["claim_id"])].get("receipt_id"),
@@ -1308,20 +1360,25 @@ class StoryMemory:
             book = conn.execute("SELECT * FROM books WHERE book_id=?", (book_id,)).fetchone()
             if book is None:
                 raise AppError("NOT_FOUND", stage="commit")
-            if int(book["memory_version"]) != int(expected_memory_version):
-                raise AppError("VERSION_STALE", stage="commit",
-                               message=f"记忆版本 {expected_memory_version} 已过期（当前 {book['memory_version']}）")
             replayed = conn.execute("SELECT delivery_id,payload_json FROM delivery_outbox WHERE job_id=?",
                                     (job_id,)).fetchone()
             if replayed is not None:
                 # 崩溃后同一作业重放：已提交的正文必须原样返回，不得二次写入正史
                 payload = json_loads(replayed["payload_json"], {})
-                if payload.get("body_hash") != body_hash:
+                if (payload.get("body_hash") != body_hash or payload.get("book_id") != book_id
+                        or payload.get("request_id") != request_id or payload.get("title") != title):
                     raise AppError("IDEMPOTENCY_CONFLICT", stage="commit",
                                    message="同一作业已提交过不同正文，拒绝覆盖已交付章节。")
                 conn.execute("UPDATE jobs SET state='COMMITTED', updated_at=? WHERE job_id=?",
                              (now_iso(), job_id))
                 return payload
+            if int(book["memory_version"]) != int(expected_memory_version):
+                raise AppError("VERSION_STALE", stage="commit",
+                               message=f"记忆版本 {expected_memory_version} 已过期（当前 {book['memory_version']}）")
+            # A newer failed qualification must veto an in-flight task's commit.
+            # Historical outbox replay above remains available without a live model.
+            from ..providers.registry import require_qualification
+            require_qualification(self.db,"memory_verify")
             if pinned_deps is not None:
                 # 事务内复核撤回代次与授权集合：写作期间发生变化必须在这里挡住，不写正史
                 pinned_epoch = pinned_deps.get("revocation_epoch")
@@ -1367,6 +1424,8 @@ class StoryMemory:
                      new_memory_version, now_iso()),
                 )
                 self._materialize(conn, book_id, chapter_id, chapter_no, op)
+                from .provenance import index_operation
+                index_operation(conn,book_id,chapter_id,1,body,op,ordinal)
             conn.execute("UPDATE books SET memory_version=?, updated_at=?, status='ready' WHERE book_id=?",
                          (new_memory_version, now_iso(), book_id))
             for intent in conn.execute(
@@ -1629,11 +1688,11 @@ class StoryMemory:
                               r".{{0,6}}(?:改为|改成|改到|换成|是)([\u4e00-\u9fff]{{2,8}})", text or "")
             if m:
                 place = m.group(1).rstrip("了")
-                if place and place not in ("这里", "那里", "哪里"):
+                if place and place not in ("这里", "那里", "哪里") and affirmed(text,[m.group(0)]):
                     item["location"] = place
             if re.search(rf"{re.escape(name)}(?:没死|还活着|活着|未死|假死)", text or ""):
                 item["alive"] = True
-            elif re.search(rf"{re.escape(name)}(?:死亡|牺牲|去世|死了|被杀|遇害)", text or ""):
+            elif affirmed(text,[m.group(0) for m in re.finditer(rf"{re.escape(name)}(?:死亡|牺牲|去世|死了|被杀|遇害)",text or "")]):
                 item["alive"] = False
             if len(item) > 2:
                 out.append(item)
@@ -1661,7 +1720,9 @@ class StoryMemory:
                           json_dumps({"count_policy": "unicode_nonspace_v1",
                                       "body_char_count": count_unicode_nonspace(body),
                                       "han_char_count": count_han(body)}), chapter_id))
-            if new_body is not None:
+            if new_body is not None and body_hash != row["body_hash"]:
+                from .provenance import invalidate
+                invalidate(conn,row["book_id"],row["chapter_no"])
                 changes = self._rebuild_chapter_projections(conn, row["book_id"], row["chapter_no"], body,
                                                             row["body_hash"])
                 book = conn.execute("SELECT memory_version FROM books WHERE book_id=?", (row["book_id"],)).fetchone()
@@ -1680,6 +1741,14 @@ class StoryMemory:
                                     })
                     conn.execute("UPDATE delivery_outbox SET payload_json=? WHERE delivery_id=?",
                                  (json_dumps(payload), item["delivery_id"]))
+            else:
+                # Title-only edit: exact prose evidence remains valid, and replay must show the new title.
+                conn.execute("UPDATE memory_evidence SET chapter_revision=? WHERE chapter_id=? AND body_hash=? AND status='active'",
+                             (revision, chapter_id, body_hash))
+                for item in conn.execute("SELECT delivery_id,payload_json FROM delivery_outbox WHERE chapter_id=?", (chapter_id,)).fetchall():
+                    payload = json_loads(item["payload_json"], {})
+                    payload.update(revision=revision,title=title)
+                    conn.execute("UPDATE delivery_outbox SET payload_json=? WHERE delivery_id=?", (json_dumps(payload),item["delivery_id"]))
         self.db.audit("chapter_revised", {"chapter_id": chapter_id, "revision": revision,
                                           "feedback": user_feedback[:200], "memory_changes": changes},
                       row["book_id"])

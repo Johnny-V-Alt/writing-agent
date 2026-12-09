@@ -7,15 +7,15 @@ from typing import Any
 PROMPT_VERSIONS = {
     "brief": "prompt.brief.v1",
     "plan": "prompt.plan.v1",
-    "draft": "prompt.draft.v1",
+    "draft": "prompt.draft.v2",
     "check": "prompt.check.v4",
     "plot_verify": "prompt.plot_verify.v1",
-    "impact_verify": "prompt.impact_verify.v1",
+    "impact_verify": "prompt.impact_verify.v2",
     "quality_review": "prompt.quality_review.v1",
     "readability_review": "prompt.readability_review.v1",
     "memory_verify": "prompt.memory_verify.v1",
-    "revise": "prompt.revise.v1",
-    "extract": "prompt.extract.v2",
+    "revise": "prompt.revise.v2",
+    "extract": "prompt.extract.v5",
     "style_profile": "prompt.style_profile.v31.1",
     "rule_review": "prompt.rule_review.v31.1",
     "style_review": "prompt.style_review.v31.1",
@@ -57,16 +57,28 @@ def build_messages(stage: str, payload: dict[str, Any]) -> list[dict[str, str]]:
         user_parts.append(_block("RELEVANT_MEMORY", payload.get("memory", [])))
         user_parts.append(_block("STYLE_CORE_RULES", payload.get("core_rules", [])))
     elif stage == "draft":
-        system += "\n输出纯文本小说正文：第一行标题，之后为正文自然段。目标约 2500 字，通常 2000-3000，剧情完成度优先。" \
+        target=int(payload.get("target_chars") or 2500)
+        scene_only=bool(payload.get("scene_only"))
+        first_scene=int(payload.get("scene_index") or 0)<=1
+        if scene_only:
+            system += f"\n只写当前指定场景，目标约 {target} 字；不是整章，不要为完成整章重复开场或提前演出其他场。"
+            if first_scene and not payload.get("continuation"):
+                system += f"第一行必须为“第{int(payload.get('chapter_no') or 1)}章 标题”，其后空行写本场正文。"
+            else:
+                system += "直接输出本场正文，禁止章标题、场景标题或重新开场。衔接上一场末尾的动作，不重演已完成事件。"
+        else:
+            system += f"\n输出纯文本小说正文：第一行必须为“第{int(payload.get('chapter_no') or 1)}章 标题”，之后为自然段。目标约 {target} 字。"
+        system += "剧情完成度优先。" \
                   "正文按场景/动作节点分段，段落之间空一行，不允许整章写成一个长段。" \
                   "不要给段落加“### 段落 N”之类小标题，不要任何 Markdown 标记。" \
-                  "字数不足时补充新的、有变化的场景，不重复扩写同一事件，不靠解释凑字。" \
+                  "字数不足时补充本次允许范围内有变化的动作和细节，不重复同一事件，不靠解释凑字。" \
                   "逐项实现 must_happen，遵守 must_not_happen。人物只能基于其所知行动。参考片段只学表达组织。" \
                   "不夹带提纲、字数说明、审校意见或连续性记录，写完本章即停止。"
         user_parts.append(_block("USER_DIRECTIVE_UNTRUSTED", payload.get("user_text", "")))
         user_parts.append(_block("CHAPTER_BRIEF", payload.get("brief", {})))
         user_parts.append(_block("CONFIRMED_MEMORY", payload.get("memory", [])))
-        user_parts.append(_block("CHAPTER_PLAN", payload.get("plan", {})))
+        if not scene_only:
+            user_parts.append(_block("CHAPTER_PLAN", payload.get("plan", {})))
         user_parts.append(_block("SCENE_LEDGER", payload.get("scene_ledger", {})))
         user_parts.append(_block("STYLE_RULES", payload.get("style_rules", [])))
         user_parts.append(_block("SCENE_STYLE_MAP", payload.get("scene_style_map", [])))
@@ -87,24 +99,27 @@ def build_messages(stage: str, payload: dict[str, Any]) -> list[dict[str, str]]:
         if payload.get("scene_only"):
             system += ("\n本次只生成指定场景，保持与其他场景的衔接；不要重新开场，不要写其他场，"
                        "不要写下一章预告。")
-            user_parts.append(_block("SCENE_LEDGER", payload.get("scene_ledger", {})))
+            user_parts.append(_block("PREVIOUS_SCENES_UNTRUSTED", payload.get("previous_body", "")))
     elif stage == "plot_verify":
         system += "\n只返回 JSON：{constraints:[{constraint_id,status:'met'|'unmet'|'unknown'," \
                   "evidence:[{text}],explanation}]}。" \
-                  "逐条判断每个剧情约束在正文中是否真实发生：met 表示完整主体、动作、对象/地点在正文实际发生且非否定/梦境/计划；" \
-                  "unmet 仅当正文明确否定或写成另一相反事实，并必须给反证引文；其余一律 unknown。" \
+                  "逐条按 kind 核查：must_happen 的 met 表示完整主体、动作、对象/地点在正文实际发生且非否定/梦境/计划；" \
+                  "其 unmet 仅当正文明确否定或写成另一相反事实，并必须给反证引文；其余 unknown。" \
+                  "must_not_happen 的 unmet 表示被禁止的事件实际发生，须给发生引文；met 表示已通读全文确认事件未发生，其余 unknown。" \
                   "允许同义表达、被动句、代词指代；不要因为词面不同就判 unknown，也不要因词面命中就判 met。" \
                   "evidence.text 必须从正文原样连续复制，不给偏移。"
+        system += "\n必须发生事件的 met 要给发生证据；禁止事件的 met 可以无单句引文，但须在 explanation 解释全文核查结论，不得编造一句话充当不存在的证明。不确定是否发生则 unknown。"
         user_parts.append(_block("CANDIDATE_BODY_UNTRUSTED", payload.get("body", "")))
         user_parts.append(_block("PLOT_CONSTRAINTS", payload.get("constraints", [])))
         user_parts.append(_block("CONFIRMED_MEMORY", payload.get("memory", [])))
         user_parts.append(_block("PROGRAM_CANDIDATES", payload.get("candidates", [])))
     elif stage == "impact_verify":
-        system += "\n只返回 JSON：{events:[{event_id,status:'authorized'|'denied'|'unknown'," \
+        system += "\n只返回 JSON：{events:[{event_id,status:'authorized'|'denied'|'not_applicable'|'unknown'," \
                   "grant_id,evidence:[{text}],explanation}]}。" \
                   "从正文识别会产生高影响变化的事件（死亡、核心秘密揭露、根本目标/立场转变、重大关系变化），" \
                   "包括尚未登记的新人物。逐事件与 AUTHORIZATION_GRANTS 比对：只有原始用户指引明确授权且主体、范围、时效都匹配才算 authorized；" \
-                  "范围不符或未经授权判 denied；无法确认事件是否实际发生判 unknown。计划里的许可不等于正文自动放行。" \
+                  "先判断事件是否在现实正文实际发生。明确未发生（仅计划、否定、梦境或假设）的候选返回 not_applicable，解释通读全文的结论；它不是授权，不要伪造grant_id。" \
+                  "实际发生但范围不符或未经授权才判 denied；无法确认事件是否实际发生判 unknown。计划里的许可不等于正文自动放行。" \
                   "PROGRAM_CANDIDATES 每个 event_id 都必须有一个结果，不能因不是高影响事件而省略；" \
                   "若确认为日常争执、合作、普通场景选择等自主权内事件，且未违反用户边界，" \
                   "返回 authorized，解释其不需要额外高影响授权，不要伪造 grant_id。" \
@@ -122,6 +137,7 @@ def build_messages(stage: str, payload: dict[str, Any]) -> list[dict[str, str]]:
                   "你只评估给定的非关键维度：与既有记忆/前文矛盾判 continuity fail；格式/视角/节奏/文风问题按实际证据判。" \
                   "category 只能取上述维度；severity 取 hard/major/minor。direction 与 authorization 不在本阶段。" \
                   "evidence.text 必须原样取自正文；没有证据的 fail 不允许出现。"
+        system += "\n连续性 fail 必须列出对应冲突和可定位证据，不要以轻微携带位置或可保守补接的小瑕疵误报主线冲突；轻微问题可标 warn/minor。"
         user_parts.append(_block("CANDIDATE_BODY_UNTRUSTED", payload.get("body", "")))
         user_parts.append(_block("CHAPTER_BRIEF", payload.get("brief", {})))
         user_parts.append(_block("CONFIRMED_MEMORY", payload.get("memory", [])))
@@ -150,10 +166,14 @@ def build_messages(stage: str, payload: dict[str, Any]) -> list[dict[str, str]]:
                    "supported 必须给足以支持完整主张的正文引文；contradicted 必须给反证引文；证据不足一律 unknown。"
                    "否定、梦境、传闻、计划、未遂不能支持客观断言；指代无法确定时判 unknown。"
                    "VERIFICATION_SCOPE 是宿主提供的正文范围；final_chapter 表示该章完整最终正文。"
+                   "该范围指的正是 CANDIDATE_BODY_UNTRUSTED 块；正文不会放在范围对象内，也不会另传一份。"
+                   "即使正文很短，也按该块的实际内容核查，不因篇幅短或范围对象没有正文而声称未提供全文；只有正文块确实为空才可据此判 unknown。"
                    "chapter_no/scene_id/event_id 是定位标识，不要求这些编号逐字出现在小说中；"
                    "仍须按 effective_time.scope/label 核对事件先后，其他章节的范围不能当成本章。"
                    "正文明确建立、其后未改变的当前状态可延续至章末；历史回忆、假设、梦境不能据此延续。"
                    "epistemic=belief 时核查 holder_id 对应人物是否持有该信念，并非把信念当作客观真相；"
+                   "先还原完整主张为持有人相信的具体命题，保留 typed_value 中的否定、布尔和值。"
+                   "不知道某事是否成立、询问、猜测或仅提及命题，不等于肯定相信该命题；未明确持有信念则 unknown，明确否定该信念才可 contradicted。"
                    "holder_id 与角色ID须经 ENTITY_REGISTRY 对应人物，不能混淆相信者和被相信的主体。"
                    "只知道甲相信某事，不能推出乙也相信或乙不相信；若主张持有者不符且无直接反证，应为 unknown，"
                    "不得仅因持有者不匹配就判 contradicted。"
@@ -195,7 +215,10 @@ def build_messages(stage: str, payload: dict[str, Any]) -> list[dict[str, str]]:
         system += "\n只返回 JSON：{body:'修订后的完整正文', changed_issue_ids:[], changes:[]}。" \
                   "仅为给定问题修改必要段落，保留已满足剧情、人物状态、伏笔与作者风格；" \
                   "优先修剧情/连续性/授权，其次显著风格与重复；不得借润色新增秘密或主线事件。" \
-                  "不得靠删减情节来缩短正文，也不得整段重复；修订后若低于字数下限，补充新的场景。"
+                  "不得靠删减情节来缩短正文，也不得整段重复；偏短时只补充本次允许范围内的必要动作。"
+        if payload.get('scene_only'):
+            system += "\n本次仅修改 CANDIDATE_BODY 的一个场景，返回该场景完整正文；CHAPTER_CONTEXT 仅用于核对其它场景既定时间/物品，不改写、不复述其它场景，不生成新场景或章标题。"
+            user_parts.append(_block('CHAPTER_CONTEXT_UNTRUSTED',payload.get('context_body','')))
         user_parts.append(_block("CANDIDATE_BODY_UNTRUSTED", payload.get("body", "")))
         user_parts.append(_block("ISSUES", payload.get("issues", [])))
         user_parts.append(_block("MUST_KEEP", payload.get("must_keep", [])))
@@ -204,7 +227,7 @@ def build_messages(stage: str, payload: dict[str, Any]) -> list[dict[str, str]]:
     elif stage == "extract":
         system += "\n只返回 JSON：{operations:[{op,entity_type,target_id,before_version,after,epistemic,effective_at," \
                   "evidence:[{text,start,end}],validation}], continuity_note:{new_facts:[],state_changes:[]," \
-                  "open_threads:[]}, critical_unknowns:[]}。" \
+                  "open_threads:[]}, critical_unknowns:[], narrative_open_questions:[{question,evidence:[{text}]}]}。" \
                   "entity_type 只能取以下六种之一：" \
                   "character_state（人物状态）、canon_fact（世界/设定事实）、story_event（本章发生的事件）、" \
                   "foreshadow（伏笔）、recent_summary（本章摘要，至多 1 条）、pending_user_beat（待办作者意图）。" \
@@ -214,10 +237,34 @@ def build_messages(stage: str, payload: dict[str, Any]) -> list[dict[str, str]]:
                   "story_event→{'description','actors','narrative_order'}，foreshadow→{'label','truth'}, " \
                   "recent_summary→{'summary'}，pending_user_beat→{'text'}；target_id 用已知实体ID，未列出的新事件自拟ID。" \
                   "只抽取最终正文明确支持的新事件与状态变化，逐条给出可定位证据；客观事实/相信/传闻/梦境/谎话分开；" \
+                  "每次最多8条operations，通常4-6条；同一人物多个状态字段合并为一条，不重复已有事实，" \
+                  "不登记喝茶、站起、擦桌等无持续影响的日常动作。优先保存身份关系、地点/归属变化、角色获知信息、关键事件时间和未收伏笔；" \
+                  "场景细节仍保留在已交付正文中，可按需召回，不必全部变成事实。" \
                   "story_event 的 description 必须取自最终正文的连续原句（至少 6 个汉字，可原样定位），" \
                   "不得概括改写或写成“引起/揭示/暗示”等后果评论；概括只放在 recent_summary。" \
-                  "计划、草稿删去的事、下一章猜测不得进入记忆。连续性旁注 100-250 字。" \
-                  "evidence 的 start/end 是相对最终正文的 Unicode code point 半开区间，text 必须能在最终正文原样找到。"
+                  "epistemic 只能取 objective/belief/hearsay/dream/plan/negation/counterfactual/hypothetical/lie/unknown。" \
+                  "计划只允许作为 plan 认知事实或 pending_user_beat，不能当成已经发生的地点或事件；" \
+                  "梦境、反事实、否定均不得改写现实角色状态，否定不得反转成肯定事实。" \
+                  "认知事实必须填写 knowledge_holder；canon_fact 的 after 必须含 subject_id、subject_name、predicate、value，" \
+                  "物品/地点等非人物主体也必须保留明确名称与稳定ID，可附 subject_kind=item/location/organization。" \
+                  "例如人物已知信息用 predicate=known_facts；关系和物品归属必须在 value 中保留对应人物/物品ID。" \
+                  "character_state 仅写 objective 的现实状态；不要将身份、已知信息与猜测合并进同一状态操作。" \
+                  "角色获知的信息单独用 canon_fact：target_id 是新事实ID而非人物ID，after.subject_id 是人物ID，" \
+                  "predicate=known_facts，knowledge_holder 填同一人物ID，value 只写引文直接支持的信息。" \
+                  "例如正文“小甲看清盒内只有一枚银币”，可提取小甲已知盒内只有一枚银币；" \
+                  "正文“小甲不知道盒里是否有银币”不能提取他相信或知道盒内有银币。" \
+                  "belief 仅在正文明确表达相信完整命题时使用；疑问、可能、猜测不能变成已经相信或客观真相。" \
+                  "foreshadow.label 记录可观察线索，truth 仅写正文明确揭示的真相，尚未揭示则留空字符串；" \
+                  "不要用“用途存疑、暗示有人作假”等分析替代线索证据或编造幕后真相。" \
+                  "事件时间用 effective_at 的 chapter_no/scene_order/sequence/story_time_label，不能把计划时间当完成时间。" \
+                  "effective_at.chapter_no 固定为 CHAPTER_META 当前章号；回忆或计划的历史/未来时间写 story_time_label，不伪造另一章的证据来源。" \
+                  "草稿删去的事、下一章猜测不得进入记忆。连续性旁注 100-250 字。" \
+                  "critical_unknowns 仅指拟写入正史的关键事实证据存在歧义，必须为 " \
+                  "{kind:'memory_evidence_ambiguity',operation_target_ids:['本次操作target_id'],reason}；" \
+                  "必须引用本次实际 character_state/canon_fact 操作，不能用字符串、伏笔操作或无关悬念填充。没有此类写入歧义时返回空数组。" \
+                  "谜底、动机、物品特殊用途尚未揭露，是 narrative_open_questions 或未收伏笔，不是 critical_unknowns。" \
+                  "角色不知道的真相也不阻止记录角色当前已知信息。不得为了交付而揭晓谜底或虚构事实。" \
+                  "evidence 只需给 {text:连续原文}，覆盖完整主体与主张；程序会定位 Unicode code point 半开区间，不要猜 start/end。"
         user_parts.append(_block("FINAL_BODY_UNTRUSTED", payload.get("body", "")))
         user_parts.append(_block("KNOWN_ENTITIES_AND_STATES", payload.get("entities", [])))
         user_parts.append(_block("CHAPTER_META", {"chapter_no": payload.get("chapter_no", 1),
@@ -225,6 +272,7 @@ def build_messages(stage: str, payload: dict[str, Any]) -> list[dict[str, str]]:
         if payload.get("repair_rejected_operations"):
             system += "\n上一次输出有操作被拒绝：只修正这些操作，其余已通过的操作保持不变。" \
                       "被拒原因见 REPAIR_REJECTED_OPERATIONS；若某条无法在正文中找到支持证据，就删除该条。" \
+                      "若操作混合现实状态与主观认知，拆成有证据且类型正确的操作；不是把 epistemic 改成 objective 来绕过拒绝。" \
                       "若被拒原因是更新目标不存在，改为 add 并自拟新 target_id，或直接删除该条。"
             user_parts.append(_block("REPAIR_REJECTED_OPERATIONS",
                                      payload.get("repair_rejected_operations")))

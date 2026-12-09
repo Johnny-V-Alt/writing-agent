@@ -30,6 +30,13 @@ def config_for_stage(db: Any, stage: str) -> dict[str, Any]:
     role_options = (base.get("role_thinking") or {}).get(role) or {}
     if role_options:
         cfg.update(role_options)
+    stage_map=cfg.get("stage_thinking") or {}
+    if not isinstance(stage_map,dict):
+        raise AppError("VALIDATION_ERROR",stage=stage,message="阶段思考设置必须为对象。")
+    stage_options=stage_map.get(stage) or {}
+    if (not isinstance(stage_options,dict) or set(stage_options)-{"thinking","reasoning_effort"}):
+        raise AppError("VALIDATION_ERROR",stage=stage,message="阶段思考设置仅接受 thinking/reasoning_effort，不允许改变模型或凭据。")
+    cfg.update(stage_options)
     cfg["role"] = role
     cfg["profile_id"] = profile_id
     if cfg.get("thinking_protocol") == "deepseek":

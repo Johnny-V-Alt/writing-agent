@@ -23,6 +23,15 @@ class AcceptanceSemanticsTests(unittest.TestCase):
 
     def tearDown(self):shutil.rmtree(self.root,ignore_errors=True)
 
+    def test_status_shows_existing_qualification_independently_of_engineering_ready(self):
+        self.ctx.db.set_config('v31_code_ready',False)
+        with patch('app.providers.registry.current_qualification',return_value={'status':'qualified','qualified':True,'fingerprint':'synthetic'}):
+            result=self.service.status()
+        self.assertEqual(result['qualification']['status'],'qualified')
+        self.assertFalse(result['code_ready'])
+        self.assertEqual(result['acceptance']['status'],'engineering_incomplete')
+        self.assertIn('engineering_verification',result['acceptance']['unresolved'])
+
     def _review(self,score=3,same_reason=False):
         draft="甲看见窗边的灯。"+"\n\n".join(f"他逐一记录第{i}枚齿轮的磨损，再把不同的记号留在纸上。" for i in range(20))
         sources={"source":{"text":"先交代一段经过，再用短句收束。","status":"active"}}

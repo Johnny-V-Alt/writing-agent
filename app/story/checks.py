@@ -16,6 +16,8 @@ from ..util import (
 from .plot_semantics import evaluate_forbidden_plot, evaluate_plot
 from .polarity import affirmed, clause_before, disaffirmed, occurrences
 from .readability import check_text_artifacts, count_body
+from .provenance import valid_absence_review
+from .review_status import ALIASES as FINDING_STATUS_ALIASES
 HARD_IMPACT = {
     "death": ("死亡", "牺牲", "去世", "杀死", "尸体"),
     "secret_reveal": ("揭晓", "真相大白", "公开身份", "说出秘密"),
@@ -382,7 +384,7 @@ def _evidence_locatable(evidence: Any, body: str | None) -> bool:
 
 def merge_model_report(program: dict[str, Any], model: dict[str, Any] | None,
                        body: str | None = None) -> dict[str, Any]:
-    findings = list(program["findings"])
+    findings = copy.deepcopy(program["findings"])
     dimensions = dict(program["dimensions"])
     constraints = {
         "must_happen": [dict(c) for c in (program.get("constraints") or {}).get("must_happen", [])],
@@ -395,38 +397,70 @@ def merge_model_report(program: dict[str, Any], model: dict[str, Any] | None,
             for item in constraints[key]:
                 verdict = verdicts.get(item["constraint_id"])
                 if not verdict or verdict["status"] not in ("met", "unmet"):
+                    item['program_status']=item['status'];item['status']='unknown'
+                    item['reason']='独立剧情核查缺失或不能确定；程序结果仅保留为候选'
                     continue
-                if not _evidence_locatable(verdict.get("evidence"), body):
+                absence=valid_absence_review(verdict,body,key)
+                if not _evidence_locatable(verdict.get("evidence"), body) and not absence:
+                    item['program_status']=item['status'];item['status']='unknown'
                     continue  # 没有正文证据的“通过”是沉默，不算核查
                 program_status = item["status"]
-                if verdict["status"] == program_status:
-                    continue
-                # 程序已给出 unmet（有反证）时不接受模型改成 met；
-                # 程序 met 与模型 unmet 冲突时，采用有正文证据的反证，避免词面覆盖。
-                if program_status == "unmet" and verdict["status"] == "met":
-                    continue
+                # Lexical hits are candidates even when the precheck called them unmet.
+                # Only this independently reviewed, body-bound verdict determines semantics.
                 item["program_status"] = program_status
                 item["status"] = verdict["status"]
                 item["evidence"] = verdict.get("evidence") or []
+                if absence:item['review_basis']=verdict['review_basis']
                 item["reason"] = ("模型与程序冲突，采用模型有正文证据的判定："
                                   if program_status != "unknown" else "模型定向核查 + 正文证据：") + \
                     (verdict.get("explanation") or "")
                 item["source"] = "model_override" if program_status != "unknown" else "model"
-                if verdict["status"] == "unmet" and key == "must_happen":
-                    overridden_unmet.append(item)
+                if verdict["status"] == "unmet":
+                    overridden_unmet.append({**item,'_kind':key})
+        # Resolve program candidates against the independent stage, not its aggregate score.
+        by_constraint={c['constraint_id']:c for group in constraints.values() for c in group}
+        impact_events=model.get('impact_events') or {}
+        impact_unknown=False
+        for finding in findings:
+            if finding.get('checker')!='program' or finding['category'] not in ('direction','authorization'):
+                continue
+            ids=finding.get('constraint_or_memory_ids') or []
+            checked=[by_constraint[cid] for cid in ids if cid in by_constraint]
+            if checked:
+                statuses=[c['status'] for c in checked]
+                finding['status']='false_positive' if all(s=='met' for s in statuses) else ('open' if 'unmet' in statuses else 'unknown')
+                finding['evidence']=[ev for c in checked for ev in c.get('evidence') or []]
+                if finding['status']=='false_positive':finding['resolution_evidence']=finding['evidence']
+                elif finding['status']=='open':
+                    finding['severity']='hard'
+                    finding['explanation']='独立核查确认约束未满足：'+'；'.join(str(c.get('description'))+'。'+str(c.get('reason') or '') for c in checked if c['status']=='unmet')
+                    finding['suggested_minimal_fix']=('删除实际发生的禁止事件：' if finding['category']=='authorization' else '在正文实际完成约束：')+'；'.join(str(c.get('description')) for c in checked if c['status']=='unmet')
+            elif finding['category']=='authorization':
+                event=impact_events.get(finding['finding_id']) or {}
+                status=event.get('status','unknown')
+                from .provenance import valid_impact_absence
+                located=_evidence_locatable(event.get('evidence'),body)
+                cleared=(status=='authorized' and located) or (status=='not_applicable' and valid_impact_absence(event,body))
+                finding['status']='false_positive' if cleared else ('open' if status=='denied' and located else 'unknown')
+                finding['evidence']=event.get('evidence') or []
+                finding['resolution_evidence']=finding['evidence'] if cleared else []
+                if not cleared and finding['status']=='unknown':impact_unknown=True
+            else:finding['status']='unknown'
+        if impact_unknown:dimensions['authorization']='unknown'
         # 模型给出未实现的硬约束时，必须落成可追踪的 direction finding，
         # 否则只会退化成“关键维度 fail 但没有证据”的泛化阻断，修订也拿不到具体目标。
         for item in overridden_unmet:
+            if any(f['status']=='open' and item['constraint_id'] in f.get('constraint_or_memory_ids',[]) for f in findings):continue
             findings.append({
                 "finding_id": new_id("cf"),
                 "checker": "model",
-                "category": "direction",
+                "category": "authorization" if item['_kind']=='must_not_happen' else "direction",
                 "severity": "hard",
                 "status": "open",
                 "evidence": item.get("evidence") or [],
                 "constraint_or_memory_ids": [item["constraint_id"]],
                 "explanation": f"剧情约束未实现：{item.get('description')}。{item.get('reason') or ''}".strip(),
-                "suggested_minimal_fix": f"在正文中实际写出该事件：{item.get('description')}",
+                "suggested_minimal_fix": ("删除被禁止的实际事件：" if item['_kind']=='must_not_happen' else "在正文中实际写出该事件：")+str(item.get('description')),
                 "resolution_evidence": [],
             })
         for f in model.get("findings") or []:
@@ -448,17 +482,16 @@ def merge_model_report(program: dict[str, Any], model: dict[str, Any] | None,
                 "resolution_evidence": f.get("resolution_evidence") or [],
             })
         for key, value in (model.get("dimensions") or {}).items():
-            if key == "direction":
-                continue  # 剧情方向由逐约束证据决定，模型沉默不能覆盖 unknown
+            if key in ("direction","length"):
+                continue  # 剧情由约束核查、字数由程序计数决定，模型不能抹掉确定性结果
             if key in dimensions and value in ("pass", "warn", "fail", "unknown"):
                 dimensions[key] = value
-        # 程序 hard 结论不被模型沉默覆盖
-        for category in ("direction", "authorization", "format"):
-            if any(f["category"] == category and f["severity"] == "hard" for f in program["findings"]):
+        if impact_unknown:dimensions['authorization']='unknown'
+        # Deterministic format failures remain authoritative; semantic candidates require coverage.
+        for category in ("authorization", "format"):
+            if any(f["category"] == category and f["severity"] == "hard" and f['status']=='open' for f in findings):
                 dimensions[category] = "fail"
     direction = direction_from_constraints(constraints)
-    if dimensions.get("direction") == "fail":
-        direction = "fail"
     dimensions["direction"] = direction
     # 关键维度 fail/unknown 但没有可追踪 finding 时，生成阻塞项（不能静默通过）
     for key in CRITICAL_DIMENSIONS:
@@ -466,17 +499,24 @@ def merge_model_report(program: dict[str, Any], model: dict[str, Any] | None,
         if verdict in (None, "fail", "unknown"):
             if not any(f["category"] == key and f["status"] == "open"
                        and f["severity"] in ("hard", "major") for f in findings):
+                # A fail with a minor label is an inconsistent review, not missing prose evidence.
+                # Keep the stricter dimension gate while preserving concrete local repair targets.
+                targets=[f for f in findings if verdict=="fail" and f["category"]==key
+                         and f.get('checker')=='model' and f["status"] in ('open','unknown')
+                         and _evidence_locatable(f.get("evidence"),body)]
                 findings.append({
                     "finding_id": new_id("cf"),
                     "checker": "program",
                     "category": key,
                     "severity": "hard" if verdict == "fail" else "major",
                     "status": "open",
-                    "evidence": [],
-                    "constraint_or_memory_ids": [],
-                    "explanation": (f"关键维度 {key} 判定为 {verdict or '缺失'}，但没有给出可追踪的问题证据；"
-                                    "需要定向核查或补充证据，不能直接交付"),
-                    "suggested_minimal_fix": "补齐该维度的核查证据并重新复核；无法确定时进入恢复态",
+                    "evidence": [ev for f in targets for ev in f["evidence"]],
+                    "constraint_or_memory_ids": [f["finding_id"] for f in targets],
+                    "explanation": (f"关键维度 {key} 判定为 {verdict or '缺失'}；"+
+                        ("原问题严重性标签不一致，保留其定位证据并复检："+"；".join(f["explanation"] for f in targets)
+                         if targets else "缺少可追踪问题证据，需要定向核查或补充证据，不能直接交付")),
+                    "suggested_minimal_fix": ("；".join(f.get("suggested_minimal_fix","") for f in targets)
+                                              if targets else "补齐该维度的核查证据并重新复核；无法确定时进入恢复态"),
                     "resolution_evidence": [],
                 })
     hard = [f for f in findings if f["severity"] == "hard" and f["status"] == "open"]
@@ -485,8 +525,6 @@ def merge_model_report(program: dict[str, Any], model: dict[str, Any] | None,
             "body_hash": program["body_hash"], "counts": program["counts"]}
 
 
-FINDING_STATUS_ALIASES = {"met": "fixed", "pass": "fixed", "resolved": "fixed",
-                          "unmet": "open", "fail": "open"}
 
 
 def normalize_model_report(model: Any, body: str | None = None) -> Any:
@@ -611,7 +649,7 @@ def sanitize_model_report(model: Any, body: str) -> dict[str, Any]:
             continue
         if item.get("status") not in ("met", "unmet", "unknown"):
             item["status"] = "unknown"
-        if item.get("status") in ("met", "unmet") and not _evidence_locatable(item.get("evidence"), body):
+        if item.get("status") in ("met", "unmet") and not _evidence_locatable(item.get("evidence"), body) and not valid_absence_review(item,body):
             item["status"] = "unknown"
             item["evidence"] = []
             item["explanation"] = (str(item.get("explanation") or "")
@@ -673,7 +711,7 @@ def validate_model_report(model: Any, body: str | None = None) -> dict[str, Any]
             errors.append(f"constraints[{i}].status 非法：{item.get('status')!r}")
         if item.get("status") in ("met", "unmet"):
             evidence = item.get("evidence")
-            if not _evidence_locatable(evidence, body):
+            if not _evidence_locatable(evidence, body) and not valid_absence_review(item,body):
                 errors.append(f"constraints[{i}] 给出 {item.get('status')} 但没有可定位正文证据")
     return {"valid": not errors, "errors": errors}
 

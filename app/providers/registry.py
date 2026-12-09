@@ -12,9 +12,11 @@ from .runtime import config_for_stage, provider_for_stage
 
 STAGES = ("memory_verify", "plot_verify", "impact_verify")
 DATA = Path(__file__).resolve().parents[1]/"eval_data"
-DEPENDENCIES = ("providers/runtime.py", "providers/registry.py", "providers/qualification.py",
+DEPENDENCIES = ("errors.py", "providers/runtime.py", "providers/registry.py", "providers/qualification.py",
                 "providers/base.py", "providers/openai_compat.py", "providers/ollama.py",
-                "providers/request_resolver.py", "story/verification.py", "story/claims_v3.py", "prompts.py")
+                "providers/request_resolver.py", "story/verification.py", "story/claims_v3.py", "prompts.py",
+                "story/memory.py", "story/workflow.py", "story/provenance.py", "story/context_trace.py", "story/polarity.py",
+                "story/context_budget.py", "story/checks.py", "story/extraction_contract.py", "story/review_status.py")
 
 
 def dataset_hash() -> str:

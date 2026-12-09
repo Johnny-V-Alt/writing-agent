@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from typing import Any, Callable
+from .review_status import finding_status
 
 from app.errors import AppError
 from app.util import json_dumps, json_loads, sha256_text
@@ -19,7 +20,7 @@ CLAIM_FIELDS = ("contract_version", "claim_id", "operation_id", "book_id", "subj
 BATCH_SIZE = 3
 CLAIM_STATUSES = ("supported", "contradicted", "unknown")
 PLOT_STATUSES = ("met", "unmet", "unknown")
-IMPACT_STATUSES = ("authorized", "denied", "unknown")
+IMPACT_STATUSES = ("authorized", "denied", "not_applicable", "unknown")
 QUALITY_DIMENSIONS = ("continuity", "character", "style_pov", "style_rhythm", "style_dialogue",
                       "style_inner", "style_rhetoric", "progress", "ending", "format", "length", "reuse")
 DIMENSION_VALUES = ("pass", "warn", "fail", "unknown")
@@ -374,6 +375,8 @@ def verify_claims(call_json: Callable[[str, dict[str, Any]], dict[str, Any]],
         }
         try:
             parsed = call_json("memory_verify", payload)
+        except AppError:
+            raise  # Operational failure is not a semantic unknown.
         except Exception:
             parsed = {}
         batch_out = validate_verdicts(
@@ -406,6 +409,8 @@ def verify_plot(call_json: Callable[[str, dict[str, Any]], dict[str, Any]], body
                                     "description": c.get("description", "")} for c in batch]}
         try:
             parsed = call_json("plot_verify", payload)
+        except AppError:
+            raise
         except Exception:
             parsed = {}
         items = parsed.get("constraints") if isinstance(parsed, dict) else None
@@ -425,7 +430,13 @@ def verify_plot(call_json: Callable[[str, dict[str, Any]], dict[str, Any]], body
                 # 禁令类 met 允许没有引文（未出现即满足），其余 met/unmet 必须有正文证据
                 if not (by_id[cid].get("kind") == "must_not_happen" and status == "met"):
                     status, reason = "unknown", ("缺少可定位证据；" + reason).strip("；")
-            ledger.record(cid, {"constraint_id": cid, "status": status, "evidence": evidence,
+            basis=None
+            if by_id[cid].get('kind')=='must_not_happen' and status=='met' and not evidence:
+                from .provenance import absence_review
+                if body.strip() and reason.strip() and not had_evidence:basis=absence_review(body,cid)
+                else:status,reason='unknown','全文缺席核查缺少正文或说明，或含不可定位引文'
+            ledger.record(cid, {"constraint_id": cid, "kind":by_id[cid].get('kind','must_happen'),
+                                "status": status, "evidence": evidence,"review_basis":basis,
                                 "reason": reason,
                                 "receipt_id": receipt_id(body_hash, cid, status, evidence,
                                                          "prompt.plot_verify.v1")})
@@ -450,6 +461,8 @@ def verify_impact(call_json: Callable[[str, dict[str, Any]], dict[str, Any]], bo
                                 "program_status", "grant_id")} for c in candidates[:24]]}
     try:
         parsed = call_json("impact_verify", payload)
+    except AppError:
+        raise
     except Exception:
         parsed = {}
     items = parsed.get("events") if isinstance(parsed, dict) else None
@@ -459,7 +472,7 @@ def verify_impact(call_json: Callable[[str, dict[str, Any]], dict[str, Any]], bo
             continue
         eid = str(item.get("event_id") or "")
         status = str(item.get("status") or "unknown")
-        evidence, _ = _evidence_list(item.get("evidence"), body)
+        evidence, had_evidence = _evidence_list(item.get("evidence"), body)
         reason = str(item.get("explanation") or item.get("reason") or "")
         if status not in IMPACT_STATUSES:
             status, reason = "unknown", f"非法状态；{reason}"
@@ -467,11 +480,17 @@ def verify_impact(call_json: Callable[[str, dict[str, Any]], dict[str, Any]], bo
             status, reason = "unknown", "授权通过缺少可定位正文证据"
         if status == "denied" and not evidence:
             status, reason = "unknown", "拒绝缺少可定位反证"
+        basis=None
+        if status=='not_applicable':
+            if eid in by_id and body.strip() and reason.strip() and (not had_evidence or evidence):
+                basis={'type':'impact_nonoccurrence','reviewer':'impact_verify','event_id':eid,
+                       'body_hash':body_hash,'start':0,'end':len(body)}
+            else:status,reason='unknown','未发生核查缺少正文、说明、候选身份或包含不可定位引文'
         if eid and eid in by_id:
             ledger.record(eid, {"event_id": eid, "status": status, "evidence": evidence,
-                                "reason": reason, "grant_id": item.get("grant_id"),
+                                "reason": reason, "grant_id": item.get("grant_id"),"review_basis":basis,
                                 "receipt_id": receipt_id(body_hash, eid, status, evidence,
-                                                         "prompt.impact_verify.v1")})
+                                                         "prompt.impact_verify.v2")})
         elif status in ("denied", "unknown"):
             # 模型识别出候选之外的高影响事件也必须阻断，不能因未登记而放行
             ledger.required.append(eid or "event-unnamed")
@@ -479,12 +498,12 @@ def verify_impact(call_json: Callable[[str, dict[str, Any]], dict[str, Any]], bo
                                                 "evidence": evidence, "reason": reason,
                                                 "receipt_id": receipt_id(body_hash, eid or "event-unnamed",
                                                                          status, evidence,
-                                                                         "prompt.impact_verify.v1")})
+                                                                         "prompt.impact_verify.v2")})
     for eid in ledger.missing():
         ledger.record(eid, {"event_id": eid, "status": "unknown", "evidence": [],
                             "reason": "独立授权核查未覆盖该候选事件",
                             "receipt_id": receipt_id(body_hash, eid, "unknown", [],
-                                                     "prompt.impact_verify.v1")})
+                                                     "prompt.impact_verify.v2")})
     statuses = ledger.statuses()
     if any(status == "denied" for status in statuses.values()):
         dimension = "fail"
@@ -544,17 +563,7 @@ def review_quality(call_json: Callable[[str, dict[str, Any]], dict[str, Any]], b
                 severity = {"critical": "hard", "blocker": "hard", "high": "hard",
                             "medium": "major", "moderate": "major", "low": "minor",
                             "trivial": "minor", "info": "minor"}.get(severity, "major")
-            status = str(item.get("status") or "open").strip().lower()
-            if status not in FINDING_STATUSES:
-                # 只做语义等价归一；无法识别的状态落 unknown，绝不当作已修复
-                if "false" in status:
-                    status = "false_positive"
-                elif "fixed" in status or "resolved" in status:
-                    status = "fixed"
-                elif "open" in status or "unfixed" in status or "pending" in status:
-                    status = "open"
-                else:
-                    status = "unknown"
+            status = finding_status(item.get('status'))
             evidence, _ = _evidence_list(item.get("evidence"), body)
             if severity in ("hard", "major") and status == "open" and not evidence:
                 # 重要问题缺证据只能阻断；不得降级成 minor，也不得删除 finding

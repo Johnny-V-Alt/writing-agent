@@ -30,6 +30,8 @@ ERRORS: dict[str, tuple[bool, str]] = {
     "MODEL_OOM": (True, "本地模型资源不足；请关闭其他占用显存的程序或换更小的模型。"),
     "MODEL_SCHEMA_INVALID": (False, "模型返回结构不合法，阶段已暂停。"),
     "EVIDENCE_INVALID": (False, "证据不足或无法定位，阶段已暂停。"),
+    "VERIFICATION_RECEIPT_INVALID": (False, "核查回执与当前正文或命题不匹配，已返回记忆核查断点。"),
+    "INDEX_BINDING_MISMATCH": (False, "文风索引与档案绑定不匹配，未使用该索引。"),
     "CONTEXT_OVERFLOW": (False, "上下文超出模型可用窗口。"),
     "MODEL_CAPABILITY_INSUFFICIENT": (False, "当前模型无法容纳本章所需的核心材料。"),
     "MODEL_ROLE_UNAVAILABLE": (False, "该角色没有可用模型配置；不会回退到其他模型。"),

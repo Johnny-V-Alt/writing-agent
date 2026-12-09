@@ -29,7 +29,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 STATE_TABLES = ("books", "jobs", "chapters", "chapter_revisions", "canon_facts",
                 "character_states", "story_events", "foreshadows", "recent_summaries",
-                "memory_events", "corrections", "plan_intents", "delivery_outbox")
+                "memory_events", "corrections", "plan_intents", "delivery_outbox",
+                "memory_evidence","story_entities","memory_rebuilds","candidate_revisions")
 
 
 def snapshot_state(db, book_id):
@@ -40,7 +41,9 @@ def snapshot_state(db, book_id):
     """
     tables = {}
     for table in STATE_TABLES:
-        rows = [dict(row) for row in db.q(f"SELECT * FROM {table} WHERE book_id=?", (book_id,))]
+        query=("SELECT * FROM candidate_revisions WHERE job_id IN (SELECT job_id FROM jobs WHERE book_id=?)"
+               if table=="candidate_revisions" else f"SELECT * FROM {table} WHERE book_id=?")
+        rows = [dict(row) for row in db.q(query, (book_id,))]
         canonical_rows = sorted(json_dumps(row) for row in rows)
         tables[table] = {"row_count": len(rows), "sha256": sha256_text(json_dumps(canonical_rows))}
     reports = [dict(row) for row in db.q(

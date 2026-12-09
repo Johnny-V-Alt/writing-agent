@@ -225,11 +225,18 @@ class OpenAICompatProvider:
         tool_calls = message.get("tool_calls") or []
         raw_finish = str(choice.get("finish_reason") or "")
         status = FINISH_STATUS.get(raw_finish, raw_finish or "unknown")
+        usage_out = split_usage(
+            {**(data.get('usage') or {}), 'estimated_input':count_message_tokens(req.messages)},
+            provider_id=self.provider_id,declared_context_tokens=caps['declared_context_tokens'],
+            tested_context_tokens=caps['tested_context_tokens'],thinking_behavior=caps['thinking_output_behavior'])
+        response_meta={'finish_reason':raw_finish or 'unknown','usage':usage_out,
+            'model':str(data.get('model') or self.model),'sent_output_tokens':int(body['max_tokens']),
+            'provider_elapsed_ms':int((time.time()-started)*1000)}
         if tool_calls or status == "tool_calls":
             # 本轮不引入工具调用：拒绝为可诊断协议结果，绝不执行任何工具
             raise AppError(
                 "MODEL_TOOL_CALLS_UNEXPECTED", stage=req.stage,
-                detail={"finish_reason": raw_finish or "tool_calls",
+                detail={**response_meta,"finish_reason": raw_finish or "tool_calls",
                         "tool_calls": [str((t.get("function") or {}).get("name") or "") for t in tool_calls],
                         "executed": False},
             )
@@ -245,24 +252,24 @@ class OpenAICompatProvider:
 
         if status == "length":
             raise AppError("MODEL_OUTPUT_TRUNCATED", stage=req.stage,
-                           detail={"finish_reason": raw_finish})
+                           detail=response_meta)
         if status == "resource":
             raise AppError("MODEL_RESOURCE_INTERRUPTED", stage=req.stage,
-                           detail={"finish_reason": raw_finish})
+                           detail=response_meta)
         if status == "content_filter":
             raise AppError("MODEL_CONTENT_FILTERED", stage=req.stage,
-                           detail={"finish_reason": raw_finish})
+                           detail=response_meta)
         if status == "aborted":
             raise AppError("MODEL_CANCELLED", stage=req.stage,
-                           detail={"finish_reason": raw_finish})
+                           detail=response_meta)
         if status != "stop":
             raise AppError("MODEL_PROTOCOL_INVALID", stage=req.stage,
-                           detail={"finish_reason": raw_finish or "unknown",
+                           detail={**response_meta,"finish_reason": raw_finish or "unknown",
                                    "reason": "未知 finish_reason，不当作成功"})
         if content.strip() == "":
             # 官方明确 content 可能全为空格且 finish_reason=stop；空白不是成功
             raise AppError("MODEL_EMPTY_CONTENT", stage=req.stage,
-                           detail={"finish_reason": raw_finish or "stop",
+                           detail={**response_meta,"finish_reason": raw_finish or "stop",
                                    "content_blank": True,
                                    "thinking_only": bool(thinking_text or inline_think)})
 
@@ -284,14 +291,6 @@ class OpenAICompatProvider:
                 schema_valid = business_schema == "valid"
                 if issues:
                     error = "业务结构不合法: " + issues[0]
-        usage = data.get("usage") or {}
-        usage_out = split_usage(
-            {**usage, "estimated_input": count_message_tokens(req.messages)},
-            provider_id=self.provider_id,
-            declared_context_tokens=caps["declared_context_tokens"],
-            tested_context_tokens=caps["tested_context_tokens"],
-            thinking_behavior=caps["thinking_output_behavior"],
-        )
         protocol_status = {
             "request_path": "/v1/chat/completions",
             "finish_reason": status,

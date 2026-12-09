@@ -15,6 +15,9 @@ if PROJECT_ROOT not in sys.path:
 from tools import v3_baseline  # noqa: E402
 
 
+@unittest.skipUnless(os.path.isfile(os.path.join(PROJECT_ROOT,"reports","v3-baseline.json"))
+                     and os.path.isdir(os.path.join(PROJECT_ROOT,"我的文章")),
+                     "历史私有语料审计：公开仓库不包含私人文章和旧报告")
 class BaselineCorpusTest(unittest.TestCase):
     """T00.C1 三篇原件哈希与 corpus-manifest 一致。"""
 

@@ -16,7 +16,7 @@ from typing import Any
 CONTRACT_VERSION = "3.0"
 CLAIM_SCHEMA_INVALID = "CLAIM_SCHEMA_INVALID"
 
-EPISTEMIC_VALUES = ("objective", "belief", "hearsay", "dream", "hypothetical", "lie", "unknown")
+EPISTEMIC_VALUES = ("objective", "belief", "hearsay", "dream", "plan", "negation", "counterfactual", "hypothetical", "lie", "unknown")
 TIME_SCOPES = ("chapter_end", "scene_event", "explicit", "unspecified")
 VALUE_KINDS = ("null", "boolean", "integer", "number", "string", "list", "object")
 ENTITY_TYPES = ("character_state", "canon_fact", "story_event", "foreshadow", "recent_summary",

@@ -401,6 +401,8 @@ class MockProvider:
         return out, ""
 
     def _stage_plot_verify(self, req: GenerateRequest) -> tuple[dict, str]:
+        from ..story.verification import locate_quote
+        body = str(req.payload.get('body') or '')
         candidates = {str(c.get("constraint_id")): c
                       for c in req.payload.get("candidates", []) if isinstance(c, dict)}
         out: list[dict[str, Any]] = []
@@ -409,12 +411,24 @@ class MockProvider:
                 continue
             cand = candidates.get(str(item.get("constraint_id")), {})
             status = cand.get("program_status") or "unknown"
-            evidence = [{"text": e.get("text")} for e in (cand.get("program_evidence") or [])
-                        if isinstance(e, dict) and e.get("text")]
-            if status in ("met", "unmet") and not evidence:
+            evidence = []
+            for ev in cand.get('program_evidence') or []:
+                if not isinstance(ev, dict):continue
+                quote = str(ev.get('text') or '')
+                if not locate_quote(body, quote):
+                    start,end=ev.get('start'),ev.get('end')
+                    if type(start) is int and type(end) is int and 0<=start<end<=len(body):
+                        # A one-character program candidate is not a unique model quotation.
+                        # Expand only inside this explicit engineering simulation.
+                        quote=body[max(0,start-60):min(len(body),end+60)]
+                        if not locate_quote(body,quote):quote=body
+                if locate_quote(body,quote):evidence.append({'text':quote})
+            absence_stub = item.get('kind') == 'must_not_happen' and status == 'met'
+            if status in ("met", "unmet") and not evidence and not absence_stub:
                 status = "unknown"
             out.append({"constraint_id": item.get("constraint_id"), "status": status,
-                        "evidence": evidence, "explanation": cand.get("program_reason") or ""})
+                        "evidence": evidence, "explanation": cand.get("program_reason") or
+                        ("工程模拟的全文缺席结果，不构成真实语义判断" if absence_stub else "")})
         return {"constraints": out}, ""
 
     def _stage_impact_verify(self, req: GenerateRequest) -> tuple[dict, str]:

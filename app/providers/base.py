@@ -205,18 +205,18 @@ def _scope_allows(raw_scope: Any, scope: dict[str, Any]) -> bool:
 STYLE_TEXT_FIELDS = ("style_references", "sample_chunks", "quotes", "excerpts", "repair",
                      "repair_inputs", "repair_operations", "style_text", "style_samples",
                      "source_chunks", "texts", "sources", "raw_text", "sample_text")
-NOVEL_BODY_FIELDS = ("body", "draft_body", "chapter_body", "tail", "previous_body", "current_text", "drafts")
+NOVEL_BODY_FIELDS = ("body", "draft_body", "chapter_body", "context_body", "tail", "previous_body", "current_text", "drafts")
 MEMORY_FIELDS = ("memory", "recent_summaries", "story_events", "foreshadows", "scene_ledger",
                  "relevant_facts", "canon_facts", "facts", "plan", "scenes", "candidates",
                  "claims", "issues", "unknowns", "program_findings", "constraint_texts",
-                 "entities", "participants", "claim_hashes", "completed_beats", "observed_state", "verification_scope")
+                 "entities", "participants", "claim_hashes", "completed_beats", "observed_state", "start_state", "verification_scope")
 SETTINGS_FIELDS = ("settings", "brief", "book", "characters", "constraints", "genre",
                    "character_name", "pov_policy")
 USER_FIELDS = ("user_text", "user_directive", "directive", "instruction", "feedback", "direction", "task", "authorizations",
                "request_text")
 STYLE_RULE_FIELDS = ("style_rules", "rules", "style_map", "style_guide", "scene_style_map", "profile", "core_rules", "candidate")
 DERIVED_FIELDS = ("derived_style_notes", "style_notes", "derived_notes")
-BOOKKEEPING_FIELDS = ("chapter_no", "request_id", "job_id", "book_id", "target_chars",
+BOOKKEEPING_FIELDS = ("chapter_no", "scene_id", "request_id", "job_id", "book_id", "target_chars",
                       "soft_min_chars", "soft_max_chars", "written_chars", "remaining_chars",
                       "continuation", "scene_only", "scene_target", "stats", "deps_hash",
                       "body_hash", "report_id", "delivery_id", "prompt_version", "json_schema",

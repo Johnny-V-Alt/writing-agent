@@ -304,6 +304,19 @@
   }
 
   function renderJob(job) {
+    var evidence = $("contextEvidence");
+    if (evidence) {
+      var contexts = job.context_manifests || [];
+      evidence.textContent = contexts.length ? contexts.map(function (m) {
+        return "阶段：" + m.stage + "\n记忆版本：" + m.memory_version +
+          "\n实际预算（估算）：" + JSON.stringify(m.budget) +
+          "\n使用的事实与近期事件：" + JSON.stringify(m.memory) +
+          "\n实际提供的实体与版本：" + JSON.stringify(m.entities || []) +
+          "\n剧情约束：" + JSON.stringify(m.constraints) +
+          "\n文风规则：" + m.style_rule_ids.join(", ");
+      }).join("\n\n") : "本任务尚未发出生成请求；资格、授权或资源问题请查看实际错误。";
+      if ((job.provider_calls || []).length) evidence.textContent += "\n\n实际返回与调用耗时（含失败）：\n" + JSON.stringify(job.provider_calls);
+    }
     var state = job.state;
     $("jobStateLine").innerHTML = "<strong>" + esc(job.progress_text || LABELS[state] || state) +
       '</strong> <span class="pill">' + esc(state) + "</span>";

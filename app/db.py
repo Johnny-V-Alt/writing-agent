@@ -487,6 +487,11 @@ CREATE TABLE IF NOT EXISTS audit_events(
 );
 """
 
+from .story.provenance import DDL as MEMORY_EVIDENCE_DDL
+DDL += MEMORY_EVIDENCE_DDL
+from .story.context_trace import CANDIDATE_DDL
+DDL += CANDIDATE_DDL
+
 _COMPOSITE_DDL = {
     "canon_facts": """CREATE TABLE canon_facts(
   fact_id TEXT NOT NULL, book_id TEXT NOT NULL, subject_id TEXT NOT NULL, predicate TEXT NOT NULL,
